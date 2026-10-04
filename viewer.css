@@ -1,62 +1,70 @@
-/* mdview — reading and editing styles. Colors come from the Omarchy theme (--c-*),
- * durations, curves, radii and sizes from henri-ui/motion.css (loaded before
- * this file). No hand-picked motion values here. */
+/* mdview — reading and editing styles, in the Things look: colours, type, radii and shadows are
+ * the Things rebuild's tokens (--things-*, handed over by mdview.py from its tokens.json); where
+ * that file is missing the Omarchy theme's colours (--c-*) stand in. Flat, opaque surfaces: no
+ * see-through material, no blur. Durations and curves from henri-ui/motion.css (loaded before
+ * this file). The code colours stay the theme's. */
 
 :root {
-  --bg: var(--c-background);
-  --fg: var(--c-foreground);
-  --accent: var(--c-accent);
-  --fg2: color-mix(in srgb, var(--fg) 65%, transparent);
-  --fg3: color-mix(in srgb, var(--fg) 45%, transparent);
-  --line: color-mix(in srgb, var(--fg) 10%, transparent);
-  --line-strong: color-mix(in srgb, var(--fg) 18%, transparent);
-  --fill-hover: color-mix(in srgb, var(--fg) var(--hover-alpha, 8%), transparent);
-  --fill-pressed: color-mix(in srgb, var(--fg) var(--pressed-alpha, 14%), transparent);
-  --code-bg: color-mix(in srgb, var(--fg) 4.5%, var(--bg));
-  --surface: color-mix(in srgb, var(--bg) 97%, transparent);
+  --bg: var(--things-bg, var(--c-background));
+  --fg: var(--things-text, var(--c-foreground));
+  --fg-doc: var(--things-text-notes, var(--fg));
+  --accent: var(--things-accent, var(--c-accent));
+  --ring: var(--things-accent-ring, var(--accent));
+  --fg2: var(--things-text-muted, color-mix(in srgb, var(--fg) 65%, transparent));
+  --fg3: var(--things-text-placeholder, color-mix(in srgb, var(--fg) 45%, transparent));
+  --line: var(--things-border, color-mix(in srgb, var(--fg) 10%, transparent));
+  --line-strong: var(--things-border-input, color-mix(in srgb, var(--fg) 18%, transparent));
+  --field: var(--things-field, color-mix(in srgb, var(--fg) 7%, var(--bg)));          /* a field's, a hovered control's fill */
+  --pane: var(--things-surface, color-mix(in srgb, var(--fg) 3.5%, var(--bg)));       /* sidebar, panel */
+  --card: var(--things-card, var(--bg));                                              /* what lies raised on the page */
+  --fill-hover: var(--field);
+  --fill-pressed: var(--things-selection-sidebar, color-mix(in srgb, var(--fg) 14%, var(--bg)));
+  --selection: var(--things-selection, var(--c-selection));
+  --danger: var(--things-danger, var(--c-red));
+  --icon: var(--things-icon-toolbar, var(--fg2));
+  --code-bg: var(--pane);
+  --surface: var(--card);
   --mono: "JetBrainsMono Nerd Font", "JetBrains Mono", monospace;
   --measure: 46rem;
-  /* the app's own parts (sidebar, toolbar, menus) are laid out as macOS lays them out: sizes and
-   * radii from apple-ui/apple.css, loaded with the motion tokens (the values behind each var()
-   * hold without it). The colours stay the theme's, at the strengths of Apple's fills. */
-  --ui: "SF Pro", "Inter", system-ui, sans-serif;
-  --raised: color-mix(in srgb, #fff 62%, var(--bg));               /* a card on the page: sidebar, the chosen segment */
-  --glass: color-mix(in srgb, var(--bg) 72%, transparent);         /* menu material (--apple-st-menu) */
-  --glass-filter: blur(30px) saturate(180%);
-  --menu-radius: var(--apple-st-menu-radius, 12px);
-  --menu-pad: 5px;
-  --menu-row-radius: calc(var(--menu-radius) - var(--menu-pad));   /* concentric */
-  --shadow-menu: 0 0 0 0.5px var(--line-strong), inset 0 0.5px 0 rgb(255 255 255 / 0.5), var(--apple-st-shadow-menu, 0 8px 24px rgb(0 0 0 / 0.2));
-  --shadow-capsule: 0 0 0 0.5px var(--line), inset 0 0.5px 0 rgb(255 255 255 / 0.5), 0 2px 10px rgb(0 0 0 / 0.07);
-  --sb-selected: color-mix(in srgb, var(--fg) 7.8%, transparent);  /* secondarySystemFill (--apple-win-sidebar-selected) */
-  --sb-hover: color-mix(in srgb, var(--fg) calc(var(--hover-alpha, 8%) / 2), transparent);
+  --ui: var(--things-font, "SF Pro", "Inter", system-ui, sans-serif);
+  --ui-size: var(--things-type-body-size, 14px);
+  --ui-weight: var(--things-type-body-weight, 500);
+  --ui-sub: var(--things-type-subtitle-size, 12px);
+  --ui-small: var(--things-type-caption-size, 11px);
+  --r-sm: var(--things-radius-sm, 5px);
+  --r-field: var(--things-radius-field, 6px);
+  --r-row: var(--things-radius-row, 8px);
+  --r-card: var(--things-radius-card, 12px);
+  --menu-radius: var(--things-radius-popover, 10px);
+  --menu-pad: 6px;
+  --menu-row-radius: var(--r-sm);
+  --menu-row: var(--things-popover-row, 26px);
+  --shadow-pop: var(--things-shadow-pop, 0 8px 28px rgb(0 0 0 / 0.3));
+  --shadow-card: var(--things-shadow-card, 0 1px 3px rgb(0 0 0 / 0.1), 0 4px 16px rgb(0 0 0 / 0.08));
+  --shadow-drag: var(--things-shadow-drag, 0 2px 8px rgb(0 0 0 / 0.18));
+  --plate-edge: 0 0 0 1px rgb(0 0 0 / 0.12);                                          /* a popover's hairline */
+  --sb-selected: var(--things-selection-sidebar, color-mix(in srgb, var(--fg) 12%, var(--bg)));
+  --sb-hover: color-mix(in srgb, var(--sb-selected) 45%, transparent);
 }
-body[data-mode="dark"] {
-  --code-bg: color-mix(in srgb, var(--fg) 7%, var(--bg));
-  --shadow-popover: 0 8px 24px rgb(0 0 0 / 0.45), 0 0 0 0.5px rgb(255 255 255 / 0.1);
-  --raised: color-mix(in srgb, var(--fg) 5%, var(--bg));
-  --shadow-menu: 0 0 0 0.5px rgb(255 255 255 / 0.14), inset 0 0.5px 0 rgb(255 255 255 / 0.12), 0 8px 24px rgb(0 0 0 / 0.55);
-  --shadow-capsule: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 2px 10px rgb(0 0 0 / 0.35);
-  --sb-selected: color-mix(in srgb, var(--fg) 12%, transparent);
-}
+body[data-mode="dark"] { --plate-edge: 0 0 0 1px rgb(255 255 255 / 0.12); }
 
 html { background: var(--bg); scroll-padding-top: 24px; }
 body {
   margin: 0;
   background: var(--bg);
-  color: var(--fg);
-  font: 400 16px/1.65 "Inter", system-ui, sans-serif;
+  color: var(--fg-doc);
+  font: 400 16px/1.65 var(--ui);
+  font-variation-settings: "opsz" 17;   /* SF Pro's text cut; the large headings take its display cut */
   /* No bold made by smearing a face: SF Pro's Semibold stands a little under the weight the engine
    * calls bold, and was thickened on top of that — every 600 in the chrome came out heavier than
    * the 700 and unsharp. A weight is the face the font has for it. */
   font-synthesis-weight: none;
-  font-feature-settings: "cv05", "cv08", "ss03";
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow-wrap: break-word;
   transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-::selection { background: color-mix(in srgb, var(--c-selection) 85%, transparent); }
+::selection { background: var(--selection); }
 
 #content {
   max-width: var(--measure);
@@ -75,13 +83,14 @@ h1, h2, h3, h4, h5, h6 {
   margin: 1.8em 0 0.6em;
   line-height: 1.25;
   font-weight: 600;
+  color: var(--fg);
   letter-spacing: -0.012em;
   scroll-margin-top: 24px;
-  border-radius: var(--radius-chip);
+  border-radius: var(--r-sm);
   transition: background-color var(--dur-slow) var(--ease-out);
 }
-h1 { font-size: 2em; font-weight: 700; letter-spacing: -0.022em; margin-top: 1.2em; }
-h2 { font-size: 1.5em; letter-spacing: -0.018em; }
+h1 { font-size: 2em; font-weight: 700; letter-spacing: -0.022em; margin-top: 1.2em; font-variation-settings: "opsz" 28; }
+h2 { font-size: 1.5em; letter-spacing: -0.018em; font-variation-settings: "opsz" 24; }
 h3 { font-size: 1.25em; }
 h4 { font-size: 1.08em; }
 h5 { font-size: 1em; }
@@ -91,12 +100,12 @@ h6 { font-size: 0.92em; color: var(--fg2); }
 strong { font-weight: 600; }
 a { color: var(--accent); text-decoration: none; border-radius: 3px; transition: color var(--dur-fast) var(--ease-out); }
 a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; transition-duration: var(--dur-instant); }
-a:focus-visible, button:focus-visible { outline: var(--focus-ring, 2px) solid var(--accent); outline-offset: 2px; }
+a:focus-visible, button:focus-visible { outline: var(--focus-ring, 2px) solid var(--ring); outline-offset: 2px; }
 a.wikilink.unresolved { color: var(--fg2); text-decoration: underline dashed color-mix(in srgb, var(--fg) 30%, transparent); text-underline-offset: 3px; }
 .embed-missing { color: var(--fg2); font-style: italic; }
 .embed-missing::before { content: "⤷ "; }
 
-hr { border: 0; height: 1px; background: var(--line-strong); margin: 2.2em 0; }
+hr { border: 0; height: 1px; background: var(--line); margin: 2.2em 0; }
 mark { background: color-mix(in srgb, var(--c-bright-yellow, #ffd60a) 38%, transparent); color: inherit; padding: 0 0.12em; border-radius: 3px; }
 del, s { color: var(--fg2); }
 sub, sup { font-size: 0.75em; line-height: 0; }
@@ -104,12 +113,12 @@ abbr[title] { text-decoration: underline dotted; cursor: help; }
 kbd {
   font: 500 0.82em var(--mono);
   padding: 0.1em 0.45em;
-  border-radius: var(--radius-chip);
-  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
   border-bottom-width: 2px;
   background: var(--code-bg);
 }
-img, video { max-width: 100%; height: auto; border-radius: var(--radius-control); }
+img, video { max-width: 100%; height: auto; border-radius: var(--r-row); }
 img.emoji { height: 1.2em; vertical-align: -0.2em; }
 audio { width: 100%; }
 
@@ -123,14 +132,14 @@ dd { margin: 0.2em 0 0.6em 1.4em; color: var(--fg2); }
 
 blockquote {
   padding: 0.1em 0 0.1em 1em;
-  border-left: 3px solid var(--line-strong);
+  border-left: 3px solid var(--line);
   color: var(--fg2);
 }
 blockquote > :last-child { margin-bottom: 0; }
 /* decorations: a quote as a tinted block ([!block]), with a bar in a colour of its own ([!focus]),
  * or both ([!block-focus]). --cc: the bar's colour, --ct: the tint's; a colour chosen sets both. */
 blockquote.deco { --cc: var(--accent); --ct: var(--fg2); color: var(--fg); }
-blockquote.deco-block { padding: 10px 14px; border-left: 0; border-radius: var(--radius-control); background: color-mix(in srgb, var(--ct) 10%, transparent); }
+blockquote.deco-block { padding: 10px 14px; border-left: 0; border-radius: var(--r-row); background: color-mix(in srgb, var(--ct) 10%, transparent); }
 blockquote.deco-focus { border-left: 3px solid var(--cc); }
 blockquote.deco-red { --cc: var(--c-red); --ct: var(--c-red); }
 blockquote.deco-orange { --cc: var(--c-orange); --ct: var(--c-orange); }
@@ -146,8 +155,8 @@ blockquote.deco-magenta { --cc: var(--c-magenta); --ct: var(--c-magenta); }
   line-height: 1.5;
   padding: 0 0.55em;
   border-radius: 999px;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  color: var(--fg2);
+  box-shadow: inset 0 0 0 1px var(--things-border-pill, var(--line-strong));
 }
 
 /* ------------------------------------------------------------- tasks */
@@ -162,8 +171,8 @@ input.task {
   width: 1.05em;
   height: 1.05em;
   margin: 0;
-  border-radius: 0.3em;
-  border: 1.5px solid color-mix(in srgb, var(--fg) 38%, transparent);
+  border-radius: 28%;
+  border: 1px solid var(--line-strong);
   background: transparent center / 72% no-repeat;
   cursor: pointer;
   transition:
@@ -171,7 +180,7 @@ input.task {
     border-color var(--dur-fast) var(--ease-out),
     transform var(--spring-snappy-dur) var(--spring-snappy);
 }
-input.task:hover { border-color: var(--accent); transition-duration: var(--dur-instant), var(--dur-instant), var(--spring-snappy-dur); }
+input.task:hover { border-color: var(--fg2); transition-duration: var(--dur-instant), var(--dur-instant), var(--spring-snappy-dur); }
 input.task:active { transform: scale(0.9); transition-duration: var(--dur-instant); }
 input.task:checked {
   background-color: var(--accent);
@@ -190,13 +199,13 @@ code, pre { font-family: var(--mono); }
 :not(pre) > code {
   font-size: 0.86em;
   padding: 0.14em 0.38em;
-  border-radius: var(--radius-chip);
+  border-radius: var(--r-sm);
   background: var(--code-bg);
 }
 .code-block {
   position: relative;
   background: var(--code-bg);
-  border-radius: var(--radius-control);
+  border-radius: var(--r-row);
 }
 .code-block pre {
   margin: 0;
@@ -217,24 +226,23 @@ code, pre { font-family: var(--mono); }
   transition: opacity calc(var(--dur-fast) * 0.7) var(--ease-exit);
 }
 .code-block:hover .code-tools, .code-tools:focus-within { opacity: 1; transition: opacity var(--dur-fast) var(--ease-out); }
-.code-lang { font: 500 11px var(--ui); color: var(--fg2); letter-spacing: 0.02em; }
+.code-lang { font: 500 var(--ui-small) var(--ui); color: var(--fg2); letter-spacing: 0.02em; }
 .btn {
   height: 24px;
   padding: 0 9px;
   border: 0;
-  border-radius: var(--radius-control);
-  font: 500 12px var(--ui);
+  border-radius: var(--r-field);
+  font: 500 var(--ui-sub) var(--ui);
   color: var(--fg);
-  background: color-mix(in srgb, var(--bg) 85%, transparent);
-  box-shadow: 0 0 0 1px var(--line);
+  background: var(--field);
   cursor: default;
   transition:
     background-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out),
     transform var(--spring-snappy-dur) var(--spring-snappy);
 }
-.btn:hover { background: var(--fill-hover); transition-duration: var(--dur-instant), var(--dur-instant), var(--spring-snappy-dur); }
-.btn:active { background: var(--fill-pressed); transform: scale(var(--press-scale)); transition-duration: var(--dur-instant); }
+.btn:hover { background: var(--fill-pressed); transition-duration: var(--dur-instant), var(--dur-instant), var(--spring-snappy-dur); }
+.btn:active { background: var(--line-strong); transform: scale(var(--press-scale)); transition-duration: var(--dur-instant); }
 .btn.done { color: var(--c-green); }
 
 /* highlight.js mapped onto the theme's ANSI palette */
@@ -268,7 +276,7 @@ table { border-collapse: collapse; font-size: 0.94em; font-variant-numeric: tabu
 @media (max-width: 640px) { .cols { flex-direction: column; gap: 0; } .col { flex: none !important; width: 100%; } .col > :last-child { margin-bottom: 1em; } }
 @media print { .cols { break-inside: avoid; } }   /* as wide as the text column (<!-- wide --> before it) */
 th, td { padding: 7px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-th { font-weight: 600; border-bottom-color: var(--line-strong); }
+th { font-weight: 600; color: var(--fg); }
 tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--fg) 2.5%, transparent); }
 th:first-child, td:first-child { padding-left: 10px; }
 
@@ -292,7 +300,7 @@ th:first-child, td:first-child { padding-left: 10px; }
 .mermaid-error {
   width: 100%;
   padding: 12px 16px;
-  border-radius: var(--radius-control);
+  border-radius: var(--r-row);
   color: var(--c-red);
   background: color-mix(in srgb, var(--c-red) 8%, transparent);
   font-size: 0.9em;
@@ -303,7 +311,7 @@ th:first-child, td:first-child { padding-left: 10px; }
 .callout {
   --cc: var(--c-blue);
   padding: 12px 16px;
-  border-radius: var(--radius-control);
+  border-radius: var(--r-row);
   background: color-mix(in srgb, var(--cc) 8%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cc) 14%, transparent);
   color: var(--fg);
@@ -355,7 +363,7 @@ details.props th { width: 28%; font-weight: 500; color: var(--fg2); white-space:
   display: inline-block;
   margin: 0 4px 2px 0;
   padding: 0 0.55em;
-  border-radius: var(--radius-chip);
+  border-radius: var(--r-sm);
   background: var(--code-bg);
 }
 .tag + .tag { margin-left: 4px; }
@@ -443,8 +451,8 @@ body.swapping #content, body.swapping #editor {
 .ln.flash { transition-duration: var(--dur-instant); }
 .ln.code, .ln.meta { margin: 0 -12px; padding: 0 12px; }
 .ln.code { background: color-mix(in srgb, var(--fg) 5%, transparent); }
-.ln.code-start { border-radius: var(--radius-control) var(--radius-control) 0 0; }
-.ln.code-end { border-radius: 0 0 var(--radius-control) var(--radius-control); }
+.ln.code-start { border-radius: var(--r-row) var(--r-row) 0 0; }
+.ln.code-end { border-radius: 0 0 var(--r-row) var(--r-row); }
 .ln.meta, .ln.quote { color: var(--fg2); }
 .m-dim, .m-quote, .m-lang, .m-html, .m-task { color: var(--fg2); }
 .m-h, .m-b, .m-callout { font-weight: 700; }
@@ -459,36 +467,51 @@ body.swapping #content, body.swapping #editor {
 .m-key { color: var(--fg); }
 
 /* ------------------------------------------------------------- chrome */
-/* What floats over the document — toolbar, menus, popovers — is one material: the window's
- * colour, see-through, over a blur of what lies under it (macOS menus). */
+/* What floats over the document is flat and opaque. A popover that is read or written in
+ * (.surface: the dialog, the search field, a footnote) is a light card; menus, the small popovers
+ * and tooltips are Things' dark plate. Both: radius 10, the pop shadow, a hairline. */
 .surface {
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--glass-filter);
-  backdrop-filter: var(--glass-filter);
+  background: var(--card);
   border: 0;
   border-radius: var(--menu-radius);
-  box-shadow: var(--shadow-menu);
+  box-shadow: var(--plate-edge), var(--shadow-pop);
+}
+#outline, #ctxmenu, .actmenu, #linkpop, #atompop, #fmtbar, .ce-comp, #apptip, #acttip, .pdf-tip, #toast {
+  /* on the plate, the names the rules below draw with mean the plate's own colours */
+  --bg: var(--things-popover, #3b3c40);
+  --fg: var(--things-popover-text, #fcfcfc);
+  --fg2: var(--things-popover-muted, #b3b7ba);
+  --fg3: color-mix(in srgb, var(--fg2) 70%, var(--bg));
+  --line: color-mix(in srgb, var(--fg) 12%, transparent);
+  --line-strong: color-mix(in srgb, var(--fg) 22%, transparent);
+  --field: var(--things-popover-button, #5b6066);
+  --fill-hover: var(--field);
+  --fill-pressed: color-mix(in srgb, var(--fg) 12%, var(--field));
+  --accent: var(--things-popover-selection, #508dff);
+  --ring: var(--accent);
+  --on-accent: var(--things-on-accent, #fff);
+  --danger: color-mix(in srgb, var(--things-danger, #f64468) 80%, var(--fg));
+  --icon: var(--fg);
+  --plate-edge: 0 0 0 1px rgb(255 255 255 / 0.12);
+  background: var(--bg);
+  color: var(--fg);
 }
 /* SF Pro in its text cut (the optical size for small type: set wider than its display cut) */
 #sidebar, .surface, #toolbar, #toast, #apptip, #acttip, #dlg { font-variation-settings: "opsz" 17; }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .surface { background: var(--surface); } }
-@media (prefers-reduced-transparency: reduce) { .surface { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); } }
 @media (prefers-contrast: more) { .surface { box-shadow: 0 0 0 1.5px var(--fg); } }
 
-/* the toolbar: one capsule, its buttons round inside it */
+/* the toolbar: plain signs on the page's own ground, no plate around them */
 #toolbar {
   position: fixed;
-  top: 10px;
-  right: 12px;
+  top: 8px;
+  right: 10px;
   z-index: 20;
   display: flex;
+  align-items: center;
   gap: 2px;
-  padding: 3px;
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--glass-filter);
-  backdrop-filter: var(--glass-filter);
-  border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-capsule);
+  padding: 4px;
+  background: var(--bg);
+  border-radius: var(--r-row);
   transition:
     opacity var(--dur-fast) var(--ease-out),
     transform var(--spring-smooth-dur) var(--spring-smooth);
@@ -508,9 +531,9 @@ body.swapping #content, body.swapping #editor {
   height: var(--control-height, 28px);
   padding: 0;
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--r-field);
   background: transparent;
-  color: var(--fg2);
+  color: var(--icon);
   cursor: default;
   transition:
     background-color var(--dur-fast) var(--ease-out),
@@ -521,30 +544,26 @@ body.swapping #content, body.swapping #editor {
 .tb:hover { background: var(--fill-hover); color: var(--fg); transition-duration: var(--dur-instant), var(--dur-instant), var(--spring-snappy-dur); }
 .tb:active { background: var(--fill-pressed); transform: scale(var(--press-scale)); transition-duration: var(--dur-instant); }
 .tb.active { color: var(--accent); }
-#toolbar .tb { border-radius: var(--radius-pill); }
-/* (the keyboard's ring stands inside the round button: outside it, the capsule's edge cut it off) */
 #toolbar .tb:focus-visible, #toolbar .seg-btn:focus-visible { outline-offset: -2px; }
 
-/* mode switch: source · active · read. The thumb glides to the chosen one. */
+/* mode switch: source · active · read. No trough: the chosen one wears the quiet grey of a
+ * selection, and that grey glides to it. */
 .seg {
   position: relative;
   display: flex;
-  margin-left: 4px;
-  padding: 2px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--fg) 7%, transparent);
+  margin-left: 6px;
 }
 .seg-btn {
   position: relative;
   display: grid;
   place-items: center;
   width: var(--control-height, 28px);
-  height: calc(var(--control-height, 28px) - 4px);
+  height: var(--control-height, 28px);
   padding: 0;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--r-field);
   background: transparent;
-  color: var(--fg2);
+  color: var(--icon);
   cursor: default;
   transition: color var(--dur-fast) var(--ease-out);
 }
@@ -553,17 +572,15 @@ body.swapping #content, body.swapping #editor {
 .seg-btn:active { color: var(--fg2); }
 .seg-thumb {
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: 0;
+  left: 0;
   width: var(--control-height, 28px);
-  height: calc(var(--control-height, 28px) - 4px);
-  border-radius: var(--radius-pill);
-  background: var(--raised);
-  box-shadow: 0 0 0 0.5px var(--line), var(--apple-win-capsule-shadow, 0 1px 2px rgb(0 0 0 / 0.05)), 0 1px 3px rgb(0 0 0 / 0.1);
+  height: var(--control-height, 28px);
+  border-radius: var(--r-field);
+  background: var(--fill-pressed);
   transform: translateX(calc(var(--i, 0) * 100%));
   transition: transform var(--spring-smooth-dur) var(--spring-smooth);
 }
-body[data-mode="dark"] .seg-thumb { background: color-mix(in srgb, var(--fg) 18%, var(--bg)); box-shadow: none; }
 
 #outline {
   position: fixed;
@@ -582,22 +599,22 @@ body[data-mode="dark"] .seg-thumb { background: color-mix(in srgb, var(--fg) 18%
   display: block;
   box-sizing: border-box;
   width: 100%;
-  min-height: var(--menu-item-height, 26px);
+  min-height: var(--menu-row);
   padding: 3px 10px 3px calc(10px + var(--indent, 0) * 12px);
   border: 0;
   border-radius: var(--menu-row-radius);
   background: transparent;
   color: var(--fg);
-  font: 400 13px/1.45 var(--ui);
+  font: var(--ui-weight) var(--ui-size)/1.45 var(--ui);
   text-align: left;
   cursor: default;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.menu-item.current { color: var(--accent); font-weight: 500; }
+.menu-item.current { font-weight: 700; }
 .menu-item.hl { background: var(--accent); color: var(--on-accent, #fff); }
-.menu-empty { padding: 8px 10px; font: 400 13px/1.45 var(--ui); color: var(--fg2); }
+.menu-empty { padding: 8px 10px; font: var(--ui-weight) var(--ui-size)/1.45 var(--ui); color: var(--fg2); }
 
 #findbar {
   position: fixed;
@@ -609,9 +626,7 @@ body[data-mode="dark"] .seg-thumb { background: color-mix(in srgb, var(--fg) 18%
   gap: 2px;
   padding: 3px 3px 3px 12px;
   width: min(380px, calc(100vw - 24px));
-  border-radius: var(--radius-pill);
 }
-#findbar .tb { border-radius: var(--radius-pill); }
 .find-icon { display: inline-flex; color: var(--fg2); }
 .find-icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 #find-input {
@@ -623,12 +638,12 @@ body[data-mode="dark"] .seg-thumb { background: color-mix(in srgb, var(--fg) 18%
   outline: none;
   background: transparent;
   color: var(--fg);
-  font: 400 13px var(--ui);
+  font: var(--ui-weight) var(--ui-size) var(--ui);
 }
 #find-input::placeholder { color: var(--fg3); }
 #find-input::-webkit-search-cancel-button { display: none; }
-#find-count { font: 400 12px var(--ui); color: var(--fg2); white-space: nowrap; padding: 0 4px; font-variant-numeric: tabular-nums; }
-#findbar.no-hits #find-count { color: var(--c-red); transition: color var(--dur-fast) var(--ease-out); }
+#find-count { font: 400 var(--ui-sub) var(--ui); color: var(--fg2); white-space: nowrap; padding: 0 4px; font-variant-numeric: tabular-nums; }
+#findbar.no-hits #find-count { color: var(--danger); transition: color var(--dur-fast) var(--ease-out); }
 ::highlight(find) { background-color: color-mix(in srgb, var(--c-bright-yellow, #ffd60a) 45%, transparent); }
 ::highlight(find-current) { background-color: color-mix(in srgb, var(--c-orange) 55%, transparent); color: var(--fg); }
 
@@ -639,10 +654,8 @@ body[data-mode="dark"] .seg-thumb { background: color-mix(in srgb, var(--fg) 18%
   z-index: 40;
   padding: 7px 14px;
   border-radius: 999px;
-  font: 500 13px var(--ui);
-  color: var(--bg);
-  background: color-mix(in srgb, var(--fg) 88%, transparent);
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+  font: var(--ui-weight) var(--ui-size) var(--ui);
+  box-shadow: var(--shadow-pop);
   opacity: 0;
   transform: translate(-50%, 12px);
   pointer-events: none;
@@ -659,34 +672,34 @@ body[data-mode="dark"] .seg-thumb { background: color-mix(in srgb, var(--fg) 18%
 }
 
 /* ------------------------------------------------------------- sidebar (folder windows) */
-/* A card that floats in the window, as the sidebar of a macOS window does: set in from the
- * window's edge, round, a shade lighter than the page. Sizes are Finder's (apple-ui). --sb-w is
- * the room it takes in the window, the inset included. */
+/* Things' sidebar: a pane at the window's left edge, top to bottom, on the quiet grey ground with
+ * a hairline towards the page. Row height, selection inset and radius are its tokens. --sb-w is
+ * the room it takes in the window. */
 :root {
   --sb-w: 260px;
-  --sb-inset: var(--apple-win-sidebar-inset, 8px);
-  --sb-pad: var(--apple-win-sidebar-sel-inset, 10px);  /* card edge to a row's highlight */
-  --sb-row: var(--apple-win-sidebar-row, 32px);
+  --sb-inset: 0px;
+  --sb-pad: var(--things-sidebar-sel-inset, 12px);     /* pane edge to a row's highlight */
+  --sb-row: var(--things-sidebar-row, 24px);
   --sb-step: 16px;                                     /* a level deeper */
 }
 #sidebar {
   position: fixed;
-  top: var(--sb-inset);
-  bottom: var(--sb-inset);
-  left: var(--sb-inset);
+  top: 0;
+  bottom: 0;
+  left: 0;
   z-index: 15;
   display: flex;
   flex-direction: column;
-  width: calc(var(--sb-w) - var(--sb-inset));
+  width: var(--sb-w);
   box-sizing: border-box;
   overflow: hidden;
-  border-radius: var(--apple-win-sidebar-radius, var(--radius-panel));
-  background: var(--raised);
-  box-shadow: 0 0 0 0.5px var(--line), var(--apple-win-sidebar-shadow, 0 0 8px rgb(0 0 0 / 0.05)), 0 2px 12px rgb(0 0 0 / 0.04);
-  font: 400 13px/1.3 var(--ui);
+  background: var(--pane);
+  border-right: 1px solid var(--line);
+  color: var(--things-text-sidebar, var(--fg));
+  font: var(--ui-weight) var(--ui-size)/1.3 var(--ui);
   user-select: none;
   -webkit-user-select: none;
-  transform: translateX(calc(-100% - var(--sb-inset) * 3));
+  transform: translateX(-100%);
   visibility: hidden;
   transition:
     transform calc(var(--dur-slow) * 0.7) var(--ease-exit),
@@ -698,9 +711,9 @@ body[data-sidebar="open"] #sidebar {
   transition: transform var(--spring-gentle-dur) var(--spring-gentle), visibility 0s;
 }
 #sidebar.no-anim { transition: none; }
-@media (prefers-contrast: more) { #sidebar { box-shadow: 0 0 0 1.5px var(--fg2); } }
+@media (prefers-contrast: more) { #sidebar { border-right-color: var(--fg2); } }
 /* the settings: a gear at the window's lower left corner — the foot of the sidebar when that is open */
-#settings-btn { position: fixed; left: 10px; bottom: 10px; z-index: 17; opacity: 0.55; border-radius: var(--radius-pill); }
+#settings-btn { position: fixed; left: 10px; bottom: 10px; z-index: 17; opacity: 0.55; }
 #settings-btn:hover, #settings-btn:focus-visible { opacity: 1; }
 body[data-sidebar="open"] #settings-btn { left: calc(var(--sb-inset) + 8px); bottom: calc(var(--sb-inset) + 8px); opacity: 0.8; }
 #settings-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -720,8 +733,7 @@ body[data-sidebar="open"] { padding-left: var(--sb-w); }
 body:not([data-view="active"]) #toolbar [data-act="panel"] { opacity: 0.4; pointer-events: none; }
 body[data-folder] #toolbar [data-act="sidebar"], body[data-folder] #toolbar [data-act="overview"] { display: grid; }
 
-.sb-head { display: flex; align-items: center; gap: 2px; padding: var(--sb-pad) var(--sb-pad) 6px; }
-.sb-head .tb { border-radius: var(--radius-pill); }
+.sb-head { display: flex; align-items: center; gap: 2px; padding: var(--sb-pad) var(--sb-pad) 8px; }
 .sb-folder {
   flex: 1;
   min-width: 0;
@@ -731,10 +743,10 @@ body[data-folder] #toolbar [data-act="sidebar"], body[data-folder] #toolbar [dat
   height: var(--control-height, 28px);
   padding: 0 8px;
   border: 0;
-  border-radius: var(--apple-win-sidebar-selected-radius, var(--radius-control));
+  border-radius: var(--things-sidebar-sel-radius, 6px);
   background: transparent;
-  color: var(--fg);
-  font: 600 13px var(--ui);
+  color: inherit;
+  font: 600 var(--ui-size) var(--ui);
   text-align: left;
   cursor: default;
   transition:
@@ -797,9 +809,9 @@ body[data-folder] #toolbar [data-act="sidebar"], body[data-folder] #toolbar [dat
   height: var(--sb-row);
   padding: 0 8px 0 calc(var(--pad) + 16px);
   border: 0;
-  border-radius: var(--apple-win-sidebar-selected-radius, var(--radius-control));
+  border-radius: var(--things-sidebar-sel-radius, 6px);
   background: transparent;
-  color: var(--fg);
+  color: inherit;
   font: inherit;
   text-align: left;
   cursor: default;
@@ -809,12 +821,12 @@ body[data-folder] #toolbar [data-act="sidebar"], body[data-folder] #toolbar [dat
 .is-dir > .sb-in > .sb-row { padding-left: var(--pad); }
 .sb-row:hover { background: var(--sb-hover); transition-duration: var(--dur-instant); }
 .sb-row:active { background: var(--sb-selected); transition-duration: var(--dur-instant); }
-.sb-row.active { background: var(--sb-selected); font-weight: 500; }
+.sb-row.active { background: var(--sb-selected); }
 .sb-chev { display: grid; place-items: center; flex: none; width: 14px; height: 14px; margin-right: -5px; color: var(--fg3); transition: transform var(--spring-smooth-dur) var(--spring-smooth); }
 .sb-chev svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .sb-item.open > .sb-in > .sb-row .sb-chev { transform: rotate(90deg); }
-.sb-icon { display: grid; place-items: center; flex: none; width: 18px; height: 18px; color: var(--fg2); }
-.sb-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sb-icon { display: grid; place-items: center; flex: none; width: 18px; height: 18px; color: var(--things-icon-sidebar, var(--fg2)); }
+.sb-icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .is-dir > .sb-in > .sb-row .sb-icon, .sb-row.active .sb-icon { color: var(--accent); }
 
 .sb-field {
@@ -825,17 +837,17 @@ body[data-folder] #toolbar [data-act="sidebar"], body[data-folder] #toolbar [dat
   margin: 2px var(--sb-pad) 6px;
   padding: 0 8px;
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--r-field);
   outline: none;
   background: var(--bg);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   color: var(--fg);
-  font: 400 13px var(--ui);
+  font: var(--ui-weight) var(--ui-size) var(--ui);
   user-select: text;
   -webkit-user-select: text;
   transition: box-shadow var(--dur-fast) var(--ease-out);
 }
-.sb-field:focus { box-shadow: inset 0 0 0 var(--focus-ring, 2px) var(--accent); }
+.sb-field:focus { box-shadow: inset 0 0 0 var(--focus-ring, 2px) var(--ring); }
 .sb-field::placeholder { color: var(--fg3); }
 /* renaming: the field lies over the name; the row's icon stays where it is */
 .sb-item > .sb-in { position: relative; }
@@ -850,9 +862,9 @@ body[data-folder] #toolbar [data-act="sidebar"], body[data-folder] #toolbar [dat
   height: calc(var(--sb-row) - 6px);
   margin: 0;
   padding: 0 6px;
-  border-radius: calc(var(--apple-win-sidebar-selected-radius, var(--radius-control)) - 3px);
+  border-radius: calc(var(--things-sidebar-sel-radius, 6px) - 2px);
 }
-.sb-item.ctx-target > .sb-in > .sb-row:not(.active) { box-shadow: inset 0 0 0 var(--focus-ring, 2px) var(--accent); }
+.sb-item.ctx-target > .sb-in > .sb-row:not(.active) { box-shadow: inset 0 0 0 var(--focus-ring, 2px) var(--ring); }
 
 /* a menu at a point (a file's, a folder's, the + button's) */
 #ctxmenu { position: fixed; z-index: 35; min-width: 200px; padding: var(--menu-pad); outline: none; user-select: none; -webkit-user-select: none; }
@@ -864,8 +876,8 @@ body[data-folder] #toolbar [data-act="sidebar"], body[data-folder] #toolbar [dat
 .menu-item.danger .menu-icon { color: inherit; }
 .menu-item.hl .menu-icon { color: var(--on-accent, #fff); }
 /* a shortcut, as macOS writes it (⌃⇧V) */
-.menu-key { flex: none; margin-left: 16px; color: var(--fg3); font-size: 13px; font-variant-numeric: tabular-nums; }
-.menu-item.danger { color: var(--c-red); }
+.menu-key { flex: none; margin-left: 16px; color: var(--fg2); font-size: var(--ui-sub); font-variant-numeric: tabular-nums; }
+.menu-item.danger { color: var(--danger); }
 .menu-item.hl .menu-key, .menu-item.danger.hl { color: var(--on-accent, #fff); }
 .menu-rule { height: 1px; margin: 5px 10px; background: var(--line); }
 
@@ -896,11 +908,9 @@ body[data-folder] #toolbar [data-act="sidebar"], body[data-folder] #toolbar [dat
   z-index: 60;
   max-width: min(420px, calc(100vw - 16px));
   padding: 3px 8px;
-  border-radius: var(--radius-row);
-  background: color-mix(in srgb, var(--fg) 5%, var(--bg));
-  box-shadow: 0 0 0 0.5px var(--line-strong), 0 2px 8px rgb(0 0 0 / 0.16);
-  color: var(--fg);
-  font: 400 12px/1.45 var(--ui);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-drag);
+  font: var(--ui-weight) var(--ui-sub)/1.45 var(--ui);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -917,7 +927,7 @@ body[data-folder] #toolbar [data-act="sidebar"], body[data-folder] #toolbar [dat
 .pm .ia:has(> img[src$=".svg" i]) { display: block; }
 
 /* a picture, large (a double click on it) */
-#zoom { position: fixed; inset: 0; z-index: 70; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); opacity: 0; visibility: hidden; cursor: zoom-out;
+#zoom { position: fixed; inset: 0; z-index: 70; background: color-mix(in srgb, var(--bg) 96%, transparent); opacity: 0; visibility: hidden; cursor: zoom-out;
   transition: opacity calc(var(--dur-slow) * 0.7) var(--ease-exit), visibility 0s linear calc(var(--dur-slow) * 0.7); }
 #zoom[data-open] { opacity: 1; visibility: visible; transition: opacity var(--dur-slow) var(--ease-out), visibility 0s; }
 #zoom img { position: absolute; transform-origin: 0 0; border-radius: 4px; transition: transform calc(var(--dur-slow) * 0.7) var(--ease-exit); }

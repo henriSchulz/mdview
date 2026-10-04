@@ -752,9 +752,9 @@
       startOnLoad: false,
       securityLevel: "strict",
       theme: "base",
-      fontFamily: "Inter, sans-serif",
+      fontFamily: "SF Pro, Inter, sans-serif",
       themeVariables: {
-        darkMode: dark, background: bg, fontFamily: "Inter, sans-serif", fontSize: "14px",
+        darkMode: dark, background: bg, fontFamily: "SF Pro, Inter, sans-serif", fontSize: "14px",
         primaryColor: mix(bg, acc, 0.13), primaryTextColor: fg, primaryBorderColor: mix(bg, acc, 0.55),
         secondaryColor: mix(bg, fg, 0.07), secondaryTextColor: fg, secondaryBorderColor: mix(bg, fg, 0.3),
         tertiaryColor: mix(bg, fg, 0.035), tertiaryTextColor: fg, tertiaryBorderColor: mix(bg, fg, 0.2),

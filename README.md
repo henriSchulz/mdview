@@ -16,9 +16,11 @@ beside the notes. The command and the repository are still called `mdview`;
   window gets a sidebar with the folder's notes: create, rename, trash.
 - Stays resident for a while after the last window closes, so reopening is
   instant; `bin/mdview` hands files to the running instance over D-Bus.
-- Colors follow the Omarchy theme, motion follows `~/.local/share/henri-ui`. The
-  sidebar, menus and bars are built as macOS builds them (a floating sidebar card,
-  glass menus, shortcuts as `⌃⇧V`), with the sizes in `~/.local/share/apple-ui`.
+- The look is the Things rebuild's: colours, type, radii and shadows come from its
+  token file (`things-clone/replica/design/tokens.json`, read at runtime). Flat,
+  opaque surfaces: a sidebar pane at the window's edge, dark popover menus, no
+  glass. Light or dark and the code colours follow the Omarchy theme (which also
+  stands in where the token file is missing), motion follows `~/.local/share/henri-ui`.
 
 ## Install
 

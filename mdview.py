@@ -17,8 +17,10 @@ by title (first H1), and can create, rename and trash them.
 
 Assets live next to the real path of this script; bin/mdview is a thin
 launcher that hands files to a running instance over D-Bus.
-Colors follow the Omarchy theme, motion follows ~/.local/share/henri-ui, the
-sizes of sidebar and menus ~/.local/share/apple-ui.
+The look (colours, type, radii, shadows) is the Things rebuild's: its token
+file, things-clone/replica/design/tokens.json, is read here and handed to the
+page as --things-*. Light or dark and the code colours follow the Omarchy
+theme, motion follows ~/.local/share/henri-ui.
 """
 
 import base64
@@ -52,7 +54,13 @@ ASSETS = SOURCE.parent
 SOURCE_STAMP = SOURCE.stat().st_mtime_ns
 THEME_DIR = Path(os.environ.get("MDVIEW_THEME_DIR") or HOME / ".local/state/omarchy/current")  # (the override: for tests)
 MOTION_CSS = HOME / ".local/share/henri-ui/motion.css"
-APPLE_CSS = HOME / ".local/share/apple-ui/apple.css"   # sizes and radii measured on macOS (sidebar, menus)
+# The Things rebuild's tokens, where its launcher looks for them too: the checkout named by
+# THINGS_DIR, the installed copy, the project folder. Without the file the page keeps the theme.
+THINGS_TOKENS = "replica/design/tokens.json"
+THINGS_DIRS = [Path(d) for d in (os.environ.get("THINGS_DIR"), HOME / ".local/share/things-clone",
+                                 HOME / "Projects/things-clone") if d]
+# SF Pro has no face at these in the engine (the next one up is synthesized or the wrong cut)
+THINGS_WEIGHTS = {650: 600, 800: 700}
 STATE_FILE = Path(GLib.get_user_state_dir()) / "mdview" / "state.json"
 DEBUG = bool(os.environ.get("MDVIEW_DEBUG"))
 # Development: a script evaluated in every page once it has rendered; what it
@@ -375,8 +383,67 @@ def load_theme():
     return {"mode": mode, "colors": colors}
 
 
+def things_tokens_path():
+    for folder in THINGS_DIRS:
+        if (folder / THINGS_TOKENS).exists():
+            return folder / THINGS_TOKENS
+    return None
+
+
+def load_things():
+    path = things_tokens_path()
+    try:
+        return json.loads(path.read_text()) if path else None
+    except (OSError, ValueError):
+        return None
+
+
+def things_colors(tokens, mode):
+    """Things' colours for the mode: the dark ones laid over the light ones."""
+    colors = {k: v for k, v in tokens.get("color", {}).items() if isinstance(v, str)}
+    if mode == "dark":
+        colors.update(tokens["color"].get("dark", {}))
+    return colors
+
+
+def things_css(tokens, mode):
+    """The token file as custom properties: --things-bg, --things-radius-popover,
+    --things-type-body-size, --things-sidebar-row … (lengths are its points, as px)."""
+    out = [f"--things-{k}:{v}" for k, v in things_colors(tokens, mode).items()]
+    out.append(f"--things-font:{tokens['font']['sans']}")
+    for name, spec in tokens.get("type", {}).items():
+        out.append(f"--things-type-{name}-size:{spec['size']}px")
+        out.append(f"--things-type-{name}-line:{spec['line']}px")
+        out.append(f"--things-type-{name}-weight:{THINGS_WEIGHTS.get(spec['weight'], spec['weight'])}")
+    out += [f"--things-radius-{k}:{v}px" for k, v in tokens.get("radius", {}).items()]
+    out += [f"--things-shadow-{k}:{v}" for k, v in tokens.get("shadow", {}).items()]
+    layout = tokens.get("layout", {})
+    out += [f"--things-sidebar-{re.sub('([A-Z])', lambda m: '-' + m.group(1).lower(), k)}:{v}px"
+            for k, v in layout.get("sidebar", {}).items()]
+    out.append(f"--things-toolbar-height:{layout.get('toolbar', {}).get('height', 44)}px")
+    out.append(f"--things-popover-row:{layout.get('popover', {}).get('row', 26)}px")
+    return ";".join(out)
+
+
+def window_background(theme):
+    """The colour behind the page before it has drawn: Things' ground, else the theme's."""
+    tokens = load_things()
+    return things_colors(tokens, theme["mode"]).get("bg") if tokens else theme["colors"]["background"]
+
+
 def theme_css(theme):
-    body = ";".join(f"--c-{k.replace('_', '-')}:{v}" for k, v in theme["colors"].items())
+    colors, extra = dict(theme["colors"]), ""
+    tokens = load_things()
+    if tokens:
+        try:
+            extra = ";" + things_css(tokens, theme["mode"])
+            things = things_colors(tokens, theme["mode"])
+            # what the page's scripts read (diagrams, the text on the accent) is Things' too
+            colors.update(background=things["bg"], foreground=things["text"], accent=things["accent"],
+                          selection=things["selection"])
+        except (KeyError, TypeError, AttributeError):
+            extra = ""
+    body = ";".join(f"--c-{k.replace('_', '-')}:{v}" for k, v in colors.items()) + extra
     return f":root{{{body};color-scheme:{theme['mode']}}}"
 
 
@@ -690,7 +757,7 @@ class ViewerWindow(Gtk.ApplicationWindow):
             self.set_default_size(st.get("width", 900), st.get("height", 1040))
         self.set_icon_name("mdview")
         bg = Gdk.RGBA()
-        bg.parse(app.theme["colors"]["background"])
+        bg.parse(window_background(app.theme))
         self.override_background_color(Gtk.StateFlags.NORMAL, bg)
 
         ucm = WebKit2.UserContentManager()
@@ -770,7 +837,7 @@ class ViewerWindow(Gtk.ApplicationWindow):
 
     def draw_cover(self, _widget, cr):
         c = Gdk.RGBA()
-        c.parse(self.app.theme["colors"]["background"])
+        c.parse(window_background(self.app.theme))
         cr.set_source_rgb(c.red, c.green, c.blue)
         cr.paint()
         return True
@@ -1875,11 +1942,10 @@ class MdViewApp(Gtk.Application):
 
     def read_motion(self):
         css = ""
-        for path in (MOTION_CSS, APPLE_CSS):
-            try:
-                css += path.read_text().replace("</", "<\\/") + "\n"
-            except OSError:
-                pass
+        try:
+            css += MOTION_CSS.read_text().replace("</", "<\\/") + "\n"
+        except OSError:
+            pass
         return css
 
     def do_startup(self):
@@ -1896,16 +1962,18 @@ class MdViewApp(Gtk.Application):
         s.set_javascript_can_open_windows_automatically(False)
         s.set_enable_page_cache(False)
         s.set_enable_back_forward_navigation_gestures(False)
-        s.set_default_font_family("Inter")
-        s.set_sans_serif_font_family("Inter")
+        s.set_default_font_family("SF Pro")
+        s.set_sans_serif_font_family("SF Pro")
         s.set_monospace_font_family("JetBrainsMono Nerd Font")
         s.set_default_font_size(16)
         s.set_default_monospace_font_size(14)
         self.web_settings = s
         for path, cb in ((THEME_DIR / "theme.name", self.on_theme_changed),
                          (THEME_DIR / "theme/colors.toml", self.on_theme_changed),
-                         (MOTION_CSS, self.on_motion_changed),
-                         (APPLE_CSS, self.on_motion_changed)):
+                         (things_tokens_path(), self.on_theme_changed),
+                         (MOTION_CSS, self.on_motion_changed)):
+            if path is None:
+                continue
             try:
                 mon = Gio.File.new_for_path(str(path)).monitor_file(Gio.FileMonitorFlags.NONE, None)
                 mon.connect("changed", cb)
@@ -1925,7 +1993,7 @@ class MdViewApp(Gtk.Application):
         self.theme_id = 0
         self.theme = load_theme()
         bg = Gdk.RGBA()
-        bg.parse(self.theme["colors"]["background"])
+        bg.parse(window_background(self.theme))
         for w in self.windows():
             w.override_background_color(Gtk.StateFlags.NORMAL, bg)
             w.view.set_background_color(bg)
