@@ -605,7 +605,17 @@ anywhere, in no menu, and the application asks nothing. Claude's model is chosen
   also what the user made, it may change, move or take away — what it takes away fades out at once, all of it
   together, not stroke by stroke. Notes, a summary, a study sheet are as complete as the request asks: a large one runs over
   several pages; in a notebook what it writes below the last page gets pages of its own (one step of Undo takes them
-  away with it). What it does can be watched as a pen draws: each stroke slower where it bends and quicker where it runs straight, the
+  away with it). A study sheet (Lernzettel) is written as one of five kinds — the one asked for by name, else the one
+  the topic and the paper suit: a **Spicker** (formulas and facts in framed parts, two columns), **Cornell** (questions in the
+  cue column, the notes beside them, a summary at the foot), a **Mindmap** (the topic in the middle, branches with a few lines
+  each, arrows saying what joins them), an **Ablauf** (numbered steps, the same steps worked through on an example beside
+  them) or a **Gegenüberstellung** (a table drawn by hand, the differences marked). It is written dense — small, its lines
+  close, the page full to its foot — in colours of one meaning each (blue headings and frames, green the example, red the
+  traps, the yellow marker on a few key terms), with a worked example, the typical mistakes and a few questions to test
+  oneself at its end. A frame, an underline or a marker Claude puts on what it wrote is fitted to the words where the hand
+  put them, never drawn by guess with room left empty in it, and what follows goes under a frame, not into it. On a
+  notebook Claude is told where a page's writing room ends and how its paper is ruled — the rules, Cornell's columns —, and
+  writes on them. What it does can be watched as a pen draws: each stroke slower where it bends and quicker where it runs straight, the
   pen's tip going through the air to the next one and resting a moment, longer where a word ends, a point
   of the ink's colour goes with the pen's tip, things grow into their place and what is moved glides there (at once where
   motion is reduced). While it thinks, then draws, a line under the button says so, with a small stop at its end (the button

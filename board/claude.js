@@ -26,6 +26,21 @@
   // ---------------------------------------------------------------- what Claude is told
   /* The board as lines of text: where the window looks, what is chosen, the pages of a PDF under it, every thing on it.
    * o: { view: [x, y, w, h], pick: [ids], pages: [{ n, x, y, w, h }], paper: a notebook's paper (board/paper.js), when it is one } */
+  /* A notebook's page as Claude needs it to fill one and not run over it: where the writing room ends (intoPage), and its
+   * paper's lines — the rules, Cornell's columns (Henri, 2026-11-04: a sheet asked for one page ran onto the next, a Cornell
+   * summary landed on page 2: Claude knew neither). Told of the first page; every page is the same. */
+  function paperSays(p, paper) {
+    const r = (v) => Math.round(v), room = p.h * ROOM, out = [`On each page the writing room is from ${r(room)} below its top to ${r(room)} above its foot (page 1: y ${r(p.y + room)} to ${r(p.y + p.h - room)}); a line that would run past it goes onto the next page. A sheet meant to be one page: plan it to end some 80 above the room's foot — handwriting comes out a little larger than reckoned.`];
+    const L = B.paper && B.paper.LOOK[paper.bg], mm = B.paper ? B.paper.MM : 0;
+    if (!L) return out;
+    if (paper.bg === "grid" || paper.bg === "dots") out.push(`Its ${paper.bg === "grid" ? "squares" : "dots"} are ${r(L.step * mm * 10) / 10} apart.`);
+    else if (L.top) {
+      const step = L.step * mm, first = p.y + (L.top + L.step) * mm;
+      out.push(`Its rules are ${r(step * 10) / 10} apart, the first at y ${r(first)} (page 1). Write lines of words on them: a "write" line's baseline is its y + size, so y = rule − size, and "lead" = ${r(step * 10) / 10} / size keeps every line on a rule (size 13–15).`);
+      if (paper.bg === "cornell") out.push(`Cornell: the cue column from x ${r(p.x)} to x ${r(p.x + L.cue * mm)} (questions, key words), the notes right of it, above y ${r(p.y + p.h - L.summary * mm)}; below that line, to the room's foot, the summary.`);
+    }
+    return out;
+  }
   function describe(model, o = {}) {
     const out = [];
     if (o.view) out.push(`The window shows x ${Math.round(o.view[0])} to ${Math.round(o.view[0] + o.view[2])}, y ${Math.round(o.view[1])} to ${Math.round(o.view[1] + o.view[3])}.`);
@@ -34,6 +49,7 @@
       out.push(o.paper ? `The board is a notebook of ${n} of ${o.paper.bg === "blank" ? "blank" : o.paper.bg} paper (${o.paper.color}), A4, one under the other; write and draw on the pages, within their margins, as on paper; what goes on below the last page gets pages of its own — write on, page after page, as long as the content needs. Each page as a box on the board (x, y, width, height):`
         : `The board lies over a PDF of ${n}; each page as a box on the board (x, y, width, height):`);
       for (const p of o.pages.slice(0, 400)) out.push(`page ${p.n}: ${Math.round(p.x)}, ${Math.round(p.y)}, ${Math.round(p.w)}, ${Math.round(p.h)}`);
+      if (o.paper) out.push(...paperSays(o.pages[0], o.paper));
     }
     const items = model.items || [];
     if (!items.length) out.push("The board is empty.");
@@ -491,7 +507,7 @@
   function write(o, book = null, names = null) {
     const font = fontOf(o.style);
     if (!font || typeof o.text !== "string" || !o.text.trim()) return [];
-    const size = Number.isFinite(o.size) ? Math.max(8, Math.min(200, o.size)) : 28, k = size / 21, lead = size * 1.75;
+    const size = Number.isFinite(o.size) ? Math.max(8, Math.min(200, o.size)) : 28, k = size / 21, lead = size * (Number.isFinite(o.lead) ? Math.max(1.2, Math.min(3, o.lead)) : 1.75); // (lead: the lines' distance in sizes — a dense study sheet writes closer than 1.75)
     const mess = Number.isFinite(o.mess) ? Math.max(0.3, Math.min(1.5, o.mess)) : 1;
     const x0 = Number.isFinite(o.x) ? o.x : 0, y0 = (Number.isFinite(o.y) ? o.y : 0) + (names ? flowAt(names, Number.isFinite(o.y) ? o.y : 0) : 0) + (o.push || 0), maxw = Number.isFinite(o.maxw) && o.maxw > size ? o.maxw : Infinity;
     const st = B.hand.styleOf(o.style === "script" ? "script" : "hand"), wob = st.wobble, dri = st.drift; // (the style's numbers: board/hand.js)
@@ -509,7 +525,7 @@
     // (a line with a fraction in it stands taller: the lines after it further down)
     let extra = 0;
     const tops = lines.map((line) => { const fs = units(line).filter((u) => u.tex != null).map((u) => formula(font, u.tex)), up = Math.max(0, 1 - Math.min(1, ...fs.map((f) => f.top))) * k, down = Math.max(0, Math.max(28, ...fs.map((f) => f.bot)) - 28) * k; const at = extra + up; extra += up + down; return at; });
-    const of = B.format.id(), w = Number.isFinite(o.w) ? o.w : Math.max(1.2, Math.min(6, size * B.hand.styleOf(o.style === "script" ? "script" : "hand").pen)), made = [], inLine = [];
+    const of = B.format.id(), w = Number.isFinite(o.w) ? o.w : Math.max(1.2, Math.min(6, size * B.hand.styleOf(o.style === "script" ? "script" : "hand").pen)), made = [], inLine = [], byLine = [];
     let drop = 0; const dropAt = []; // (on a notebook: how far the lines from here on went down, onto the next page — intoPage)
     const tall = lines.map((line) => { const fs = units(line).filter((u) => u.tex != null).map((u) => formula(font, u.tex)); return { up: Math.max(0, 1 - Math.min(1, ...fs.map((f) => f.top))) * k, down: Math.max(0, Math.max(28, ...fs.map((f) => f.bot)) - 28) * k }; });
     lines.forEach((line, n) => {
@@ -539,6 +555,7 @@
           const it = stroke(hand(px, size, dot ? mess * 0.3 : mess, true, 1, o.style === "script" ? "script" : "hand"), { tool: o.tool || "pen", c: o.c, w });
           it.of = of;
           made.push(it);
+          (byLine[n] = byLine[n] || []).push(it);
           if (u.tex != null) (inLine[n] = inLine[n] || []).push(it);
         }
         at += g.adv * k * grow * across * (u.tex != null ? 1 : apart * (1 + shake(0.07 * mess)));
@@ -546,6 +563,8 @@
     });
     // (where a line's formulas reach above and below it: apply keeps an underline out of a fraction)
     made.rows = inLine.map((its, n) => { if (!its) return null; const bs = its.map((it) => B.format.boundsOf(it)); return { x0: Math.min(...bs.map((b) => b[0])), x1: Math.max(...bs.map((b) => b[2])), base: y0 + n * lead + tops[n] + size + dropAt[n], bot: Math.max(...bs.map((b) => b[3])), size }; }).filter(Boolean);
+    // (each line's box: a frame, an underline or a marker Claude puts on the writing by its name fits it — apply)
+    made.lines = byLine.map((its) => its && its.map((it) => B.format.boundsOf(it)).filter(Boolean)).filter((bs) => bs && bs.length).map((bs) => [Math.min(...bs.map((b) => b[0])), Math.min(...bs.map((b) => b[1])), Math.max(...bs.map((b) => b[2])), Math.max(...bs.map((b) => b[3]))]);
     if (made.length) made[0].said = o.text.slice(0, 400); // (what was written, told back to Claude while the board is open — not kept in the file)
     return made;
   }
@@ -576,6 +595,37 @@
     const ends = (o) => { for (const e of ["from", "to"]) if (o[e] && typeof o[e].id === "string") o[e] = { ...o[e], id: id(o[e].id) }; return o; };
     if (typeof step.add === "string") {
       const k = step.add === "stroke" ? "ink" : step.add, made = [];
+      if (k === "frame" || k === "under" || k === "mark") {
+        /* A frame round what this answer wrote, a line under it, a marker over it — by its names, fitted to where the app put
+         * it: Claude cannot know how far its words reach (#42), and a frame drawn by guess left half of it empty (Henri,
+         * 2026-11-04: „nicht so viel leerer Platz in den Boxen“). Under and mark go line by line; a frame round what lies on two
+         * pages of a notebook is a frame on each (#40). */
+        const on = (Array.isArray(step.on) ? step.on : [step.on]).filter((v) => typeof v === "string"), lines = [];
+        for (const v of on) {
+          const ls = names.get("\u0000lines " + id(v)), its = every(v);
+          if (ls && ls.length && its.length) lines.push(...ls);
+          else { const bs = its.map((it) => B.format.boundsOf(it)).filter(Boolean); if (bs.length) lines.push([Math.min(...bs.map((b) => b[0])), Math.min(...bs.map((b) => b[1])), Math.max(...bs.map((b) => b[2])), Math.max(...bs.map((b) => b[3]))]); }
+        }
+        if (!lines.length) return null;
+        const mess = Number.isFinite(step.mess) ? step.mess : 1, inked = (run, st) => stroke(hand(run, 30, mess * 0.3, false, 0.45), st);
+        if (k === "frame") {
+          const pad = Number.isFinite(step.pad) ? Math.max(0, Math.min(40, step.pad)) : 8, parts = new Map();
+          for (const b of lines) { const pg = o.book && o.book.step > 0 ? Math.floor(((b[1] + b[3]) / 2 - o.book.y) / o.book.step) : 0; parts.set(pg, [...(parts.get(pg) || []), b]); }
+          for (const bs of parts.values()) {
+            const x0 = Math.min(...bs.map((b) => b[0])) - pad, y0 = Math.min(...bs.map((b) => b[1])) - pad, x1 = Math.max(...bs.map((b) => b[2])) + pad, y1 = Math.max(...bs.map((b) => b[3])) + pad, r = Math.min(8, (x1 - x0) / 4, (y1 - y0) / 4);
+            names.set("\u0000texts", [...(names.get("\u0000texts") || []), [x0, y0, x1, y1]]); // (what is written after it goes under it, not into it — #42)
+            for (const run of flatten(`M ${x0 + r} ${y0} L ${x1 - r} ${y0} Q ${x1} ${y0} ${x1} ${y0 + r} L ${x1} ${y1 - r} Q ${x1} ${y1} ${x1 - r} ${y1} L ${x0 + r} ${y1} Q ${x0} ${y1} ${x0} ${y1 - r} L ${x0} ${y0 + r} Q ${x0} ${y0} ${x0 + r + 10} ${y0 + 1}`)) // (the end a little over its start, as a hand closes a frame)
+              made.push(inked(run, { tool: INKS.includes(step.tool) ? step.tool : "pen", c: color(step.c, "auto"), w: Number.isFinite(step.w) ? step.w : 2 }));
+          }
+        } else for (const b of lines) {
+          const mid = (b[1] + b[3]) / 2, run = k === "mark" ? [[b[0] - 3, mid + 1], [(b[0] + b[2]) / 2, mid], [b[2] + 3, mid]] : [[b[0] - 2, b[3] + 4], [(2 * b[0] + b[2]) / 3, b[3] + 5.5], [(b[0] + 2 * b[2]) / 3, b[3] + 3], [b[2] + 4, b[3] + 4]];
+          made.push(k === "mark" ? inked(run, { tool: "marker", c: color(step.c, "#f2b90f"), w: Number.isFinite(step.w) ? step.w : Math.max(8, Math.min(36, b[3] - b[1] + 4)) }) : inked(run, { tool: INKS.includes(step.tool) ? step.tool : "pen", c: color(step.c, "auto"), w: Number.isFinite(step.w) ? step.w : 2 }));
+        }
+        if (made.length > 1) { const of = B.format.id(); for (const it of made) it.of = of; }
+        if (typeof step.as === "string" && step.as) names.set(step.as, made[0].of || made[0].id);
+        items.push(...made);
+        return { added: made, changed: [], removed: [] };
+      }
       if (k === "write" || k === "hand") {
         /* Text never lands on text this answer wrote before it (#42, Henri: headings over the last lines of the part before —
          * Claude counts a part's lines by its "\n", the lines its words break into at maxw it cannot know): where it would, it
@@ -597,6 +647,7 @@
         names.set("\u0000texts", texts);
         made.push(...w);
         if (w.rows.length) names.set("\u0000rows", [...(names.get("\u0000rows") || []), ...w.rows]);
+        if (w.length) names.set("\u0000lines " + w[0].of, w.lines);
       } else if (k === "ink") {
         const runs = Array.isArray(step.pts) ? [step.pts.filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]))] : flatten(step.d);
         // (Claude's own strokes, as a pen leaves them: the pressure rising, varying, easing off — and a hand's touch more of

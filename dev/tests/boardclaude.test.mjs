@@ -379,3 +379,73 @@ test("#42: a heading put where Claude thought the part before it ended goes unde
   assert.ok(line[1] > (h2[1] + h2[3]) / 2 && line[3] < body2[1] + 4, `the underline went along, under its heading: ${[line[1], line[3]].map(Math.round)} — heading ${Math.round(h2[3])}, next ${Math.round(body2[1])}`);
   assert.ok(h1[3] < body1[1] + 4, "the first heading stays where it was put");
 });
+
+// A study sheet written dense (Henri, 2026-11-04: „dichter beschreiben“, „nicht so viel leerer Platz in den Boxen“): lines as
+// close as asked, and a frame, an underline, a marker put on writing by its name, fitted to where the app put it.
+test("a writing's lines stand as close as its lead asks; without one, as before", () => {
+  const span = (lead) => { const m = board(), r = C.apply(m, { add: "write", x: 0, y: 0, size: 20, text: "Erste Zeile\nZweite Zeile\nDritte Zeile", ...(lead ? { lead } : {}) }, new Map()); const bs = r.added.map((it) => B.format.boundsOf(it)); return Math.max(...bs.map((b) => b[3])) - Math.min(...bs.map((b) => b[1])); };
+  const loose = span(null), dense = span(1.3);
+  assert.ok(dense < loose - 2 * 20 * 0.35, `three lines at lead 1.3: ${Math.round(dense)} high, at the default ${Math.round(loose)}`);
+  assert.ok(Math.abs(span(1.75) - loose) < 6, "1.75 is the default");
+});
+
+test("a frame put on writings by their names fits them, with its padding — never wider than what is in it", () => {
+  const m = board(), names = new Map();
+  const h = C.apply(m, { add: "write", as: "h", x: 0, y: 0, size: 18, text: "Definition" }, names).added;
+  const t = C.apply(m, { add: "write", as: "t", x: 0, y: 40, size: 14, maxw: 600, text: "kurz\nnoch eine Zeile" }, names).added;
+  const words = [...h, ...t].map((it) => B.format.boundsOf(it)), inside = [Math.min(...words.map((b) => b[0])), Math.min(...words.map((b) => b[1])), Math.max(...words.map((b) => b[2])), Math.max(...words.map((b) => b[3]))];
+  const f = C.apply(m, { add: "frame", on: ["h", "t"], c: "#1f6fe5", pad: 8 }, names);
+  assert.ok(f && f.added.length >= 1, "a frame drawn");
+  const fb = f.added.map((it) => B.format.boundsOf(it)), frame = [Math.min(...fb.map((b) => b[0])), Math.min(...fb.map((b) => b[1])), Math.max(...fb.map((b) => b[2])), Math.max(...fb.map((b) => b[3]))];
+  for (let i = 0; i < 4; i++) assert.ok(Math.abs(Math.abs(frame[i] - inside[i]) - 8) < 5, `side ${i}: the frame ${Math.round(frame[i])}, the words ${Math.round(inside[i])}`);
+  assert.equal(f.added[0].c, "#1f6fe5");
+  assert.equal(C.apply(m, { add: "frame", on: "nobody" }, names), null, "a name never given: nothing");
+});
+
+test("a marker and an underline put on a writing go line by line, over and under its words", () => {
+  const m = board(), names = new Map();
+  const w = C.apply(m, { add: "write", as: "w", x: 0, y: 0, size: 16, text: "eine Zeile\nund noch eine, länger" }, names).added;
+  const mk = C.apply(m, { add: "mark", on: "w" }, names).added;
+  assert.equal(mk.length, 2, "one marker stroke for each line");
+  assert.ok(mk.every((it) => it.t === "marker" && it.c === "#f2b90f"));
+  const ys = w.map((it) => B.format.boundsOf(it)), top = Math.min(...ys.map((b) => b[1])), bot = Math.max(...ys.map((b) => b[3]));
+  for (const it of mk) { const b = B.format.boundsOf(it), mid = (b[1] + b[3]) / 2; assert.ok(mid > top && mid < bot, "over the words"); }
+  const [a, b] = mk.map((it) => B.format.boundsOf(it));
+  assert.ok(b[2] - b[0] > a[2] - a[0] + 20, "each as long as its line");
+  const un = C.apply(m, { add: "under", on: "w", c: "#e5372c" }, names).added;
+  assert.equal(un.length, 2);
+  assert.ok(B.format.boundsOf(un[1])[1] > bot - 4, "under the last line");
+});
+
+test("#40: on a notebook a frame round words that went onto the next page is a frame on each page", () => {
+  const book = { y: 0, h: 1123, step: 1139 }, names = new Map(), m = board();
+  C.apply(m, { add: "write", as: "w", x: 40, y: 1000, size: 20, lead: 1.4, text: "eins\nzwei\ndrei\nvier\nfünf\nsechs" }, names, { book });
+  const f = C.apply(m, { add: "frame", on: "w" }, names, { book }).added;
+  const pages = new Set(f.map((it) => { const b = B.format.boundsOf(it); return Math.floor((b[1] + b[3]) / 2 / book.step); }));
+  assert.equal(pages.size, 2, "a frame on each page");
+  assert.ok(f.every((it) => { const b = B.format.boundsOf(it), k = Math.floor(b[1] / book.step); return b[3] <= k * book.step + book.h; }), "none across the gap");
+});
+
+test("a notebook is told where a page's writing room ends and how its paper is ruled — Cornell's columns too", () => {
+  const w = { Math, JSON, String, Number, Object, Array, Map, Set, Error, Infinity };
+  w.window = w;
+  vm.createContext(w);
+  for (const f of ["board/format.js", "board/render.js", "board/shape.js", "board/items.js", "board/ink.js", "board/pdf.js", "board/paper.js", "vendor/hershey.js", "board/hand.js", "board/glyphs.js", "board/claude.js"]) vm.runInContext(readFileSync(new URL(f, root), "utf8"), w, { filename: f });
+  const P = w.MdBoard.paper, paper = P.norm({ bg: "cornell", n: 1 }), pages = P.pages(paper);
+  const said = w.MdBoard.claude.describe(w.MdBoard.format.fresh(), { pages, paper });
+  assert.match(said, /writing room is from 51 below its top to 51 above its foot \(page 1: y 51 to 1072\)/);
+  assert.match(said, /rules are 26\.8 apart, the first at y 121/);
+  assert.match(said, /cue column from x -397 to x -159/);
+  assert.match(said, /above y 915; below that line/);
+  assert.doesNotMatch(w.MdBoard.claude.describe(w.MdBoard.format.fresh(), { pages: [{ n: 1, x: 0, y: 0, w: 600, h: 800 }] }), /writing room/, "a PDF's pages: none of it");
+});
+
+test("#42: what is written after a frame, where Claude thought the framed part ended, goes under the frame, not into it", () => {
+  const m = board(), names = new Map();
+  const a = C.apply(m, { add: "write", as: "a", x: 0, y: 0, size: 14, text: "eins\nzwei" }, names).added;
+  const f = C.apply(m, { add: "frame", on: "a", pad: 10 }, names).added, fb = f.map((it) => B.format.boundsOf(it)), frameBot = Math.max(...fb.map((b) => b[3]));
+  const textBot = Math.max(...a.map((it) => B.format.boundsOf(it)[3]));
+  const next = C.apply(m, { add: "write", x: 0, y: textBot - 10, size: 14, text: "Selbsttest" }, names).added; // (just under the words, inside the frame's padding)
+  const top = Math.min(...next.map((it) => B.format.boundsOf(it)[1]));
+  assert.ok(top > frameBot, `the next heading's top ${Math.round(top)}, the frame's foot ${Math.round(frameBot)}`);
+});
