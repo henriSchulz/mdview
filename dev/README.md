@@ -68,6 +68,7 @@ every check.
 ./rig.sh rightsel                                       # a right click on text selected with a real pointer (pulled, a double and a triple click): it stays text, the menu is the text's
 ./rig.sh editmenu                                       # the edit menu under a held finger: on the note's text and a field only, its words and what they do (EDITMENU_SHOTS=dir: its pictures, each look dark and light)
 ./rig.sh boardperf                                      # a whiteboard written full: a pen's lag, frames while drawing, moving, zooming
+./rig.sh board-ink                                      # the ink a stroke begun now would have, written for a screen that draws ahead: each tool, colour, width, the zoom, a pen seen, the window's corner (a real pointer), two windows, the file gone at the end
 ./rig.sh update                                         # a newer version: the notice and the settings (a .deb told by a latest.json of the rig's own), offline, a checkout's build that is never told
 ./rig.sh blockperf                                      # a long note: a rectangle over blocks, a block dragged (a mouse of 240 Hz): frames
 ./rig.sh sbscroll                                       # the sidebar's list scrolled in each layout: frames

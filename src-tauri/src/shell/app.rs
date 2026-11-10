@@ -369,6 +369,7 @@ impl App {
                     self.rest();
                 }
             }
+            Event::Focused { label } => self.focus = Some(label),
             Event::Crashed { label } => self.with_win(&label, |w, app| w.load_shell(app, true)),
             Event::Picked { label, what, path } => self.with_win(&label, |w, app| w.picked(app, what, path)),
             Event::Completion { label, id, text, error } => {
@@ -404,6 +405,7 @@ impl App {
                 if turn == self.idle_turn && self.wins.is_empty() {
                     self.snapshot_waiting(false);
                     self.historian.wait();
+                    self.ink_gone();
                     self.handle.exit(0);
                 }
             }

@@ -821,6 +821,13 @@ and shut back into it — or a file of the folder, of its own.
 - **Kept by itself**, a moment after the last stroke and whenever the board or the note is left.
   A board changed elsewhere and brought here by a sync shows its new picture in the note at
   once (the application looks at the folders of the boards a note shows).
+- **The ink, told to a screen that draws ahead** (the desktop, Linux): while a board is open and a tool that draws ink is
+  in hand (pen, fineliner, marker, pencil), the application keeps `$XDG_RUNTIME_DIR/mdview-ink.json` saying what a stroke
+  begun now looks like — its colour, opacity and breadth on the screen at the board's zoom —, where on the board one can
+  begin (less the bars over it, in the window's logical pixels from its corner), whether a pen and one finger draw now,
+  and which window that is (its title and the process). A screen that shows the computer's picture a moment late (Henri's
+  iPad) draws the newest part of a stroke itself from it. Written only when it changes — never during a stroke —, for the
+  window focused last; off when the board is shut or another tool is in hand, gone when the application ends.
 - **The file**: a board is one file where the note's pictures go, `board-….board.svg` — an SVG
   picture that any program shows, with the board's own data inside it (a line for each stroke,
   so that Git joins what two devices drew). The note names it as it names a picture:

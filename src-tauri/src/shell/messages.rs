@@ -131,7 +131,16 @@ impl Win {
             // what was drawn on a PDF (board/pdf.js): a whiteboard's file in the folder's .mdview, never the PDF
             "pdfink-read" => self.pdfink_read(text_of("path"), &msg["id"]),
             "pdfink-save" => self.pdfink_save(text_of("path"), text_of("text"), msg["empty"].as_bool().unwrap_or(false), &msg["id"]),
-            "board-open" => self.board_open = msg["on"].as_bool().unwrap_or(false),
+            "board-open" => {
+                self.board_open = msg["on"].as_bool().unwrap_or(false);
+                if !self.board_open {
+                    self.ink = None;
+                }
+            }
+            "board-ink" => {
+                self.ink = Some(msg.clone()); // (written by the shell's loop once this is handled: shell/ink.rs)
+                app.ink_from = Some(self.label.clone());
+            }
             "board-paste" => self.board_paste(app, text_of("path"), &msg["id"]),
             "board-drop" => self.board_drop(text_of("path"), &msg["uris"], &msg["id"]),
             "board-pick" => self.board_pick(app, text_of("path"), &msg["id"]),

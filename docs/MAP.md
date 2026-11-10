@@ -199,6 +199,7 @@ or the tests see the old ones.
 | `src-tauri/src/shell/claude.rs` | What the page asks of Claude: a graphic drawn, the chat and Transform with AI, the words that may come next … |
 | `src-tauri/src/shell/files.rs` | What is put beside a note: pictures and files pasted, dropped or picked, a graphic kept, a whiteboard's file … |
 | `src-tauri/src/shell/folder.rs` | A folder window's folder: its notes sent to the sidebar (and their previews), quick notes, a note or a folder … |
+| `src-tauri/src/shell/ink.rs` | What a stroke begun now on a whiteboard would look like, and where one can begin — for a screen that draws … |
 | `src-tauri/src/shell/messages.rs` | What the page says — one message, handed to what does it. (The page: viewer/*.js, viewer.js, active/*.js; |
 | `src-tauri/src/shell/project.rs` | A folder as a project: what the page asks about its history, its other side on GitHub, the signing in there, … |
 | `src-tauri/src/shell/tabs.rs` | The tabs of a folder window: made, shown, chosen, closed, opened again, moved. |

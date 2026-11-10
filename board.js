@@ -366,7 +366,7 @@
     const mine = () => S && S.mode === "select" && !S.readonly;
     const begun = (pt, e) => {
       if (!S || S.readonly) return mine() ? sel.start(pt, e) : start(pt);
-      if (pt.type === "pen" && !pens.seen) { pens.seen = true; keepPens(); }
+      if (pt.type === "pen" && !pens.seen) { pens.seen = true; keepPens(); inkSay(); }
       // A thing was chosen by a finger's tap while another tool was in hand (tap, below): the pen takes hold of it — of its dots, its
       // knob, of itself — and beside it the pen goes on with that tool.
       if (S.kind === "lasso" && S.back && pt.type === "pen" && !sel.grabs(pt, "pen")) setKind(S.back);
@@ -507,6 +507,7 @@
     grid(v, stage());
     el.querySelector('[data-do="zoom"]').textContent = Math.round(v.z * 100) + " %";
     if (S.pick.length || sel.joints) sel.paint();
+    inkSay(); // (the width a stroke has on the screen goes with the zoom)
   }
   /* Everything the window shows, from what is so. */
   function paint(added = null) {
@@ -572,6 +573,7 @@
     const ring = el.querySelector(".bd-ring"), d = S.tools.eraser.w;
     ring.style.width = ring.style.height = d + "px";
     if (S.kind !== "eraser") ring.hidden = true;
+    inkSay();
   }
   /* ahead: points the stroke is expected to reach next — drawn with it, not part of it. grows: the stroke only went on (the hand
    * moved): what changed is the part around the hand — its last points, and what was foreseen ahead of them — and only that part
@@ -754,7 +756,7 @@
     if (popOpen() && el.querySelector(".bd-pop").dataset.what === "opacity") options(el.querySelector(".bd-size-now"), true);
     paint();
   }
-  function setOpacity(o) { S.tools[S.pen].o = Math.max(0.1, Math.min(1, o)); keepTools(); const out = el.querySelector(".bd-pop output"); if (out) out.textContent = Math.round(S.tools[S.pen].o * 100) + " %"; }
+  function setOpacity(o) { S.tools[S.pen].o = Math.max(0.1, Math.min(1, o)); keepTools(); inkSay(); const out = el.querySelector(".bd-pop output"); if (out) out.textContent = Math.round(S.tools[S.pen].o * 100) + " %"; }
   function setErase(m) { S.tools.eraser.mode = m === "pixel" ? "pixel" : "object"; keepTools(); paint(); }
   /* A picture from this device, put on the board: chosen in the system's own window. */
   function pickImage() {
@@ -870,7 +872,7 @@
     if (d.m === "fit") { S.view.fit(bounds()); return menu(null); }
     if (d.m === "actual") { S.view.zoomAt(s.w / 2, s.h / 2, 1); return menu(null); }
     if (d.m === "snap") { S.model.board.snap = !S.model.board.snap; changed(); return menu("more", null, true); }
-    if (d.m === "finger") { pens[d.m] = !pens[d.m]; keepPens(); return menu("more", null, true); }
+    if (d.m === "finger") { pens[d.m] = !pens[d.m]; keepPens(); inkSay(); return menu("more", null, true); }
     if (d.m === "copy") { menu(null); return copyPicture(); }
     if (d.m === "print") { menu(null); return printBoard(); }
   }
@@ -1680,6 +1682,67 @@
   // the bars step back while a stroke runs under them
   const bars = (drawing) => el.toggleAttribute("data-drawing", drawing);
 
+  // ---------------------------------------------------------------- the ink, told to the host
+  /* What a stroke begun now would look like, and where one can begin — for a screen that draws the newest part of a stroke
+   * itself while the window's picture is still on its way (Henri's iPad as the laptop's screen: it draws the stroke's end at
+   * once and drops it when the picture has caught up). The shell writes it into a file (shell/ink.rs). In the page's pixels:
+   * on — a tool that draws ink is in hand on a board in sight; tool — which ("pen", "mono": the fineliner, "marker", "pencil");
+   * color, alpha — of a new stroke as it is drawn; width — its breadth on the screen now (a pen's at a middle pressure),
+   * fingerWidth — a finger's (the pen follows the pressure, and a finger has none: narrower; the others: the same);
+   * rect — [x, y, w, h] of the board where a stroke can begin, less the bars over it; pen, finger — whether a pen, one finger
+   * on it draws now (a finger moves the board where a pen was seen, unless Draw with Finger is on: begun, above). Told only
+   * when it changed, at most every INK_MS, never while a stroke is drawn (it is told when the stroke ends), and measured
+   * only when nothing of the board moves (it comes in, a tray changes). Not in a browser: nobody there to tell. */
+  const INK_MS = 30;
+  let inkSaid = "", inkLast = -1e9, inkTimer = 0, inkWait = false;
+  function inkSay() {
+    if (BROWSER || inkTimer || (S && S.act)) return; // (a stroke under way: its end paints, and that tells)
+    inkTimer = setTimeout(inkFlush, Math.max(0, inkLast + INK_MS - performance.now()));
+  }
+  const inkHex = (c) => {
+    const x = inkHex.ctx || (inkHex.ctx = document.createElement("canvas").getContext("2d")); // (what the canvas makes of a colour is what it draws)
+    x.fillStyle = "#000"; x.fillStyle = c;
+    const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/.exec(x.fillStyle);
+    return m ? { hex: "#" + [m[1], m[2], m[3]].map((v) => Number(v).toString(16).padStart(2, "0")).join(""), a: m[4] == null ? 1 : Number(m[4]) } : { hex: String(x.fillStyle).toLowerCase(), a: 1 };
+  };
+  function inkTold() {
+    const kind = S && (S.back || S.kind), tool = S && S.tool;
+    if (!S || S.readonly || el.hidden || !el.hasAttribute("data-open") || kind !== "pen" || !DRAWS.includes(tool)) return { on: false };
+    const set = S.tools[tool], { hex, a } = inkHex(set.c === "auto" || !set.c ? auto() : set.c);
+    // (a pencil's line is drawn twice: whole at half its opacity, and in dashes at six tenths over it — render.js, ink.js: trace;
+    // seen from a little way off, about this much)
+    const alpha = tool === "pencil" ? (2 * (1 - (1 - 0.5 * set.o) * (1 - 0.6 * set.o)) + 0.75 * 0.5 * set.o) / 2.75 : set.o;
+    const st = stage().getBoundingClientRect();
+    let r = [st.left, st.top, st.right, st.bottom];
+    // the bars over the board: each takes the side of what is left that loses least
+    for (const b of el.querySelectorAll(".bd-bar:not(.bd-fbar), .bd-shrunk, .bd-claude-note")) { // (not what floats by a thing chosen, nor a menu: they come and go)
+      const q = b.getBoundingClientRect(), cs = getComputedStyle(b);
+      if (b.hidden || !q.width || !q.height || cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0) continue;
+      if (q.right <= r[0] || q.left >= r[2] || q.bottom <= r[1] || q.top >= r[3]) continue;
+      const cuts = [[q.right, r[1], r[2], r[3]], [r[0], r[1], q.left, r[3]], [r[0], q.bottom, r[2], r[3]], [r[0], r[1], r[2], q.top]];
+      r = cuts.reduce((best, c) => (Math.max(0, c[2] - c[0]) * Math.max(0, c[3] - c[1]) > Math.max(0, best[2] - best[0]) * Math.max(0, best[3] - best[1]) ? c : best));
+    }
+    const n = (v) => Math.round(v * 100) / 100, broad = (p) => 2 * B.render.radius({ t: tool, w: set.w }, p) * S.view.z;
+    // (a pen's breadth follows its pressure: at a middle one — a finger has none in WebKitGTK, and the board takes 0.3 for it: pointer.js)
+    return { on: true, tool, color: hex, alpha: n(alpha * a), width: n(broad(0.5)), fingerWidth: n(broad(0.3)), rect: [n(r[0]), n(r[1]), n(Math.max(0, r[2] - r[0])), n(Math.max(0, r[3] - r[1]))],
+      pen: true, finger: S.kind === "pen" && (!pens.seen || !!pens.finger) };
+  }
+  function inkFlush() {
+    inkTimer = 0;
+    if (S && S.act) return; // (a stroke under way: told when it ends — end() paints)
+    const r = inkTold();
+    if (r.on) {
+      // (the board coming in, a tray growing: measured once it stands — an animation that never ends is no reason to wait)
+      const moving = el.getAnimations ? el.getAnimations({ subtree: true }).filter((an) => an.playState === "running" && Number.isFinite(an.effect?.getComputedTiming().endTime)) : [];
+      if (moving.length) { if (!inkWait) { inkWait = true; Promise.all(moving.map((an) => an.finished.catch(() => null))).then(() => { inkWait = false; inkSay(); }); } return; }
+    }
+    inkLast = performance.now();
+    const text = JSON.stringify(r);
+    if (text === inkSaid) return;
+    inkSaid = text;
+    post("board-ink", r);
+  }
+
   // ---------------------------------------------------------------- keys
   function keydown(e) {
     if (!S || e.defaultPrevented) return; // (a key the page's menu took — the right button's, open over the board — is not the board's)
@@ -1876,6 +1939,7 @@
     document.removeEventListener("paste", pasted, true);
     core.lockScroll(false);
     post("board-open", { on: false });
+    inkSay();
     delete el.dataset.open; delete el.dataset.ready;
     const done = () => { if (!S) { el.hidden = true; el.style.transform = ""; el.querySelector(".bd-paper").replaceChildren(); } };
     if (s.pdf) { s.pdf.paper.drop(); s.pdf.done?.({ model: s.model, view: { x: s.view.x, y: s.view.y, z: s.view.z }, pages: s.pdf.pages, quick }); } // (whoever shows the PDF: what is on it now, and where one was)

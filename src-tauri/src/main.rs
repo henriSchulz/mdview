@@ -58,6 +58,8 @@ pub enum Event {
     SettleFresh { label: String, turn: u64 },
     CloseRequested { label: String },
     Closed { label: String },
+    /// the window has the keyboard now (shell/ink.rs: which window's board the file tells of)
+    Focused { label: String },
     Crashed { label: String },
     Picked { label: String, what: Pick, path: Option<PathBuf> },
     Completion { label: String, id: Value, text: Option<String>, error: Option<String> },
@@ -294,6 +296,9 @@ fn main() {
                 }
                 tauri::WindowEvent::Destroyed => {
                     let _ = events.send(Event::Closed { label });
+                }
+                tauri::WindowEvent::Focused(true) => {
+                    let _ = events.send(Event::Focused { label });
                 }
                 _ => {}
             }

@@ -37,6 +37,7 @@ mod app;
 mod claude;
 mod files;
 mod folder;
+mod ink;
 mod messages;
 mod project;
 mod tabs;
@@ -486,6 +487,7 @@ pub struct Win {
     resolver: Option<Resolver>,
     editing: bool,
     board_open: bool, // a whiteboard is open over the note: closing asks the page first, as while a note is written
+    ink: Option<Value>, // … and the ink a stroke begun on it now would have, as the page said it last (shell/ink.rs)
     own_text: Option<String>,
     own_write: Option<Vec<u8>>, // bytes just written here: the reload for them is skipped
     closing: bool,
@@ -529,6 +531,9 @@ pub struct App {
     update_notice: Option<Value>,  // … the notice every window shows while it stands: { version, kind, url }
     update_later: Option<String>,  // the version Later was said to: not shown again by the looks of their own
     restarting: bool,              // Restart to Update: the windows are closing, then the new version starts
+    focus: Option<String>,         // the window focused last (shell/ink.rs)
+    ink_from: Option<String>,      // … the one whose page spoke of its board's ink last
+    ink_said: String,              // … and what the file says now
 }
 
 /// The sheets are the sidebar's layout to begin with (Henri, 2026-10-20). The rail, kept from the
@@ -572,6 +577,9 @@ pub fn run(handle: AppHandle, tx: Sender<Event>, rx: Receiver<Event>) {
         update_notice: None,
         update_later: None,
         restarting: false,
+        focus: None,
+        ink_from: None,
+        ink_said: String::new(),
         illustrator: Illustrator::new(tx.clone()),
         talker: Talker::new(tx.clone()),
         historian: Historian::new(tx.clone()),
@@ -614,6 +622,7 @@ pub fn run(handle: AppHandle, tx: Sender<Event>, rx: Receiver<Event>) {
     github::resume(app.tx.clone(), app.keyring_place()); // (a sign-in kept from before)
     for event in rx {
         app.on_event(event);
+        app.ink_refresh();
     }
 }
 
@@ -673,6 +682,7 @@ impl Win {
             resolver: None,
             editing: false,
             board_open: false,
+            ink: None,
             own_text: None,
             own_write: None,
             closing: false,
@@ -786,6 +796,7 @@ impl Win {
         }
         self.loading_shell = false;
         self.shell_ready = true;
+        self.ink = None; // (a page anew: no board open in it)
         self.send_folder(app);
         self.send_tabs(app);
         let fragment = self.pending_fragment.take();

@@ -120,6 +120,7 @@ export const FROM_PAGE: Record<string, [Does, string]> = {
   "board-watch": ["none", "the desktop looks at the folders of the whiteboards a note shows; a browser has no files to look at"],
   "board-pick": ["none", "the desktop's way to pictures chosen in the system's window; a browser asks with a file field of its own: board-put"],
   "board-open": ["none", "a whiteboard is open or shut: the shell asks the page before the window closes — a browser tells the page itself"],
+  "board-ink": ["none", "the ink a stroke begun now would have, and where on the board one can begin: the desktop writes it for a screen that draws ahead (shell/ink.rs); the page says nothing of it in a browser"],
   // decided against: no AI in the web app
   complete: ["none", "the next words suggested while typing"],
   graphic: ["none", "a figure drawn by a model"],

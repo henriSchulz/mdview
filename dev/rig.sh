@@ -23,6 +23,7 @@
 #   dev/rig.sh board-ai [real]       Claude draws on a whiteboard: its button, what is chosen, the chat over the board; a note's board, a PDF, a notebook
 #   dev/rig.sh board-improve [real]  strokes chosen made neater by Claude (Improve): its button, smoothed at once, moved, drawn anew, a slip gone, one step back, stopped
 #   dev/rig.sh pdfink                a PDF drawn on: the whiteboard over its pages, a stroke kept in .mdview/pdf, the PDF untouched, there again after a restart, nothing kept once it is rubbed out
+#   dev/rig.sh board-ink             the ink a stroke begun now would have, written for a screen that draws ahead (MDVIEW_INK_FILE): each tool, colour, width, the zoom, a pen seen, the window's corner, the board shut, the file gone at the end
 #   dev/rig.sh boardperf             a whiteboard written full: a pen's lag and the frames while drawing, moving and zooming it
 #   dev/rig.sh blockperf             a long note: blocks selected with a rectangle, a block dragged by its handle (a mouse of 240 Hz): frames
 #   dev/rig.sh sbscroll              the sidebar's own list scrolled in each layout: frames
@@ -117,6 +118,7 @@ app() { # app SECONDS ENV… -- FILE…
   jq -e '.active.look' "$st" >/dev/null 2>&1 || { jq '.active = ((.active // {}) + {look: "app"})' "$st" > "$st.new" && mv "$st.new" "$st"; }
   env -u HYPRLAND_INSTANCE_SIGNATURE WAYLAND_DISPLAY="$(wl)" HYPRLAND_INSTANCE_SIGNATURE="$(sig)" GDK_BACKEND=wayland \
     XDG_STATE_HOME="$R/state" XDG_DATA_HOME="$R/data" XDG_CACHE_HOME="$R/cache" MDVIEW_DEBUG=1 MDVIEW_NO_KEYRING=1 \
+    MDVIEW_INK_FILE="${MDVIEW_INK_FILE-$R/ink.json}" \
     WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-1}" "${envs[@]}" \
     setsid -f timeout "$secs" dbus-run-session -- "$APP" "$@" >"$R/app.log" 2>&1
 }
@@ -253,6 +255,71 @@ case "${1:-}" in
     [[ -n $f && $n == "$want" && $want -gt 3 ]] && echo "ok   the board is a file where the note's pictures go ($(basename "$f"), $(wc -c < "$f") bytes), with a line for each of its $n strokes" || echo "FAIL the board's file: ${f:-none}, $n strokes, $want on the board"
     [[ -n $f ]] && grep -q "$(basename "$f")" "$R/work/$name" && echo "ok   the note on disk names it" || echo "FAIL the note on disk does not name the board"
     ! { jq -r '.steps[], (.error // "ok")' "$R/out/$name.board.json"; } | grep -qv '^ok' ;;
+  board-ink)
+    # what a stroke begun now would look like, and where one can begin: written into a file of the rig's own at each step of
+    # the probe and compared with what the probe says it is to be; a real pointer at the window's corner (as the compositor has
+    # it) and a bit, seen by the page there; the window's title and the process as the compositor has them; the file gone when
+    # the application ends
+    V="$R/vptr"; [[ -x $V && $V -nt $D/vptr/vptr.c ]] || { (cd "$D/vptr" && wayland-scanner client-header wlr-virtual-pointer-unstable-v1.xml "$R/vp.h" && wayland-scanner private-code wlr-virtual-pointer-unstable-v1.xml "$R/vp.c" && cc -O1 -I"$R" -o "$V" vptr.c "$R/vp.c" $(pkg-config --cflags --libs wayland-client)) || { echo "vptr not built"; exit 1; }; }
+    name=m5.md; rm -rf "$R/work"; mkdir -p "$R/work"; cp "$D/tests/fixtures/$name" "$R/work/$name"; rm -f "$R/out/$name".ink*.json "$R/out/$name".plan*.json "$R/out/$name".board-ink.json "$R/out"/inkfile*.json "$R/ink.json"
+    app 120 MDVIEW_TOUCH="${MDVIEW_TOUCH-1}" MDVIEW_RESIDENT_MS=1500 MDVIEW_PROBE="$D/probe-board-ink.js" MDVIEW_PROBE_OUT="$R/out" -- "$R/work/$name"
+    read -r MW MH < <(hyprctl -i "$(sig)" monitors -j | jq -r '.[0] | "\(.width / .scale | floor) \(.height / .scale | floor)"') # (the pointer's place in the compositor's logical pixels: MDVIEW_RIG_SCALE=2 as on Henri's screen)
+    said=(); k=1
+    for _ in $(seq 1200); do
+      [[ -f $R/out/$name.board-ink.json ]] && break
+      if [[ -f $R/out/$name.ink$k.json ]]; then cp "$R/ink.json" "$R/out/inkfile$k.json" 2>/dev/null || echo '{}' > "$R/out/inkfile$k.json"; k=$((k + 1)); fi
+      if [[ -f $R/out/$name.plan1.json && ! -f $R/out/plan1.done ]]; then
+        touch "$R/out/plan1.done"
+        read -r AX AY < <(hyprctl -i "$(sig)" clients -j | jq -r '[.[] | select(.class == "dev.henri.MdView")][0].at | "\(.[0]) \(.[1])"')
+        read -r PX PY < <(jq -r '.at | "\(.[0]) \(.[1])"' "$R/out/$name.plan1.json")
+        WAYLAND_DISPLAY="$(wl)" "$V" "$MW" "$MH" m 0 0 s 100 m $((AX + PX)) $((AY + PY)) # (from outside the window: the first the page hears of it is that point)
+      fi
+      sleep 0.05
+    done
+    rm -f "$R/out/plan1.done"
+    [[ -f $R/out/$name.board-ink.json ]] || { pkill -f "^$APP" 2>/dev/null; echo "FAIL no report"; tail -5 "$R/app.log"; exit 1; }
+    jq -r '.steps[], (.error // empty | "FAIL " + .)' "$R/out/$name.board-ink.json"
+    # each step: the file against what the probe wanted (its pixels times the web view's zoom; the rect within a pixel: the shell leaves a part of one out)
+    for ((i = 1; i < k; i++)); do
+      said+=("$(jq -rn --slurpfile w "$R/out/$name.ink$i.json" --slurpfile f "$R/out/inkfile$i.json" '
+        $w[0] as $p | $p.want as $x | $f[0] as $y | ($p.zoom // 1) as $z |
+        def near($a; $b; $d): ($a - $b | fabs) <= $d;
+        (if $x.on then
+          $y.v == 1 and $y.on == true and $y.tool == $x.tool and $y.color == $x.color and near($y.alpha; $x.alpha; 0.011) and near($y.width; $x.width * $z; 0.011) and near($y.fingerWidth; $x.fingerWidth * $z; 0.011)
+          and ([range(4)] | all(. as $i | near($y.rect[$i]; $x.rect[$i] * $z; 1.01))) and $y.pen == $x.pen and $y.finger == $x.finger
+        else $y.v == 1 and $y.on == false end) as $good |
+        (if $good then "ok   " else "FAIL " end) + "the file: " + $p.name + (if $good then "" else "  wanted " + ($x | tojson) + " ×" + ($z | tostring) + ", is " + ($y | tojson) end)')")
+    done
+    # the window and the process, as the compositor has them
+    cl=$(hyprctl -i "$(sig)" clients -j | jq -c '[.[] | select(.class == "dev.henri.MdView")][0]')
+    f=$(cat "$R/ink.json" 2>/dev/null)
+    [[ -n $f && $(jq -r .title <<< "$f") == $(jq -r .title <<< "$cl") && -n $(jq -r .title <<< "$cl") ]] && said+=("ok   its title is the window's, as the compositor has it ($(jq -r .title <<< "$cl"))") || said+=("FAIL the title: file $(jq -c .title <<< "$f"), compositor $(jq -c .title <<< "$cl")")
+    [[ -n $f && $(jq -r .pid <<< "$f") == $(jq -r .pid <<< "$cl") ]] && said+=("ok   its pid is the window's process") || said+=("FAIL the pid: file $(jq -r .pid <<< "$f"), compositor $(jq -r .pid <<< "$cl")")
+    [[ -n $f && $(jq -r '.t | type' <<< "$f") == number ]] && said+=("ok   it says when it was written") || said+=("FAIL no time in it")
+    # the window closed: nothing in it any more; the application gone a moment later (MDVIEW_RESIDENT_MS): the file with it
+    hyprctl -i "$(sig)" dispatch 'hl.dsp.window.close()' >/dev/null
+    for _ in $(seq 40); do [[ $(jq -r .title "$R/ink.json" 2>/dev/null) == "" ]] && break; sleep 0.1; done
+    [[ $(jq -c '[.on, .title]' "$R/ink.json" 2>/dev/null) == '[false,""]' ]] && said+=("ok   the window closed: off, and no window named") || said+=("FAIL the window closed, the file: $(cat "$R/ink.json" 2>/dev/null)")
+    for _ in $(seq 60); do [[ -f $R/ink.json ]] || break; sleep 0.1; done
+    [[ ! -f $R/ink.json ]] && said+=("ok   the application ended: the file is gone") || said+=("FAIL the application ended (or not: $(pgrep -f "^$APP" | head -1)), the file is still there")
+    pkill -f "^$APP" 2>/dev/null; sleep 0.5
+    # two windows, a board with the pen in hand in one: the file tells of the window focused last (the pointer over it)
+    printf '# Other\n\nA note without a board.\n' > "$R/work/other.md"; rm -f "$R/out"/*.two.json
+    { echo 'window.__inkTwo = true;'; cat "$D/probe-board-ink.js"; } > "$R/probe-ink-two.js"
+    app 60 MDVIEW_TOUCH="${MDVIEW_TOUCH-1}" MDVIEW_PROBE="$R/probe-ink-two.js" MDVIEW_PROBE_OUT="$R/out" -- "$R/work/$name" "$R/work/other.md"
+    for _ in $(seq 300); do [[ -f $R/out/$name.two.json && -f $R/out/other.md.two.json ]] && break; sleep 0.1; done
+    if [[ $(jq -r .board "$R/out/$name.two.json" 2>/dev/null) == true ]]; then
+      for want in other.md "$name" other.md; do
+        read -r X Y < <(hyprctl -i "$(sig)" clients -j | jq -r --arg t "$want" '[.[] | select(.title == $t)][0] | "\(.at[0] + (.size[0] / 2 | floor)) \(.at[1] + (.size[1] / 2 | floor))"')
+        WAYLAND_DISPLAY="$(wl)" "$V" "$MW" "$MH" m "$X" "$Y"
+        for _ in $(seq 30); do [[ $(jq -r .title "$R/ink.json" 2>/dev/null) == "$want" ]] && break; sleep 0.1; done
+        on=$([[ $want == "$name" ]] && echo true || echo false)
+        [[ $(jq -c '[.title, .on]' "$R/ink.json" 2>/dev/null) == "[\"$want\",$on]" ]] && said+=("ok   two windows, the pointer over $want: the file tells of it (on: $on)") || said+=("FAIL two windows, the pointer over $want: $(cat "$R/ink.json" 2>/dev/null)")
+      done
+    else said+=("FAIL two windows: no board in the one of $name ($(cat "$R/out/$name.two.json" 2>/dev/null))"); fi
+    pkill -f "^$APP" 2>/dev/null
+    printf '%s\n' "${said[@]}"
+    ! { jq -r '.steps[], (.error // empty | "FAIL " + .)' "$R/out/$name.board-ink.json"; printf '%s\n' "${said[@]}"; } | grep -q '^FAIL' ;;
   boardperf)
     # (a whiteboard written full: a pen's strokes, the board moved and zoomed — frames and lag, numbers only)
     name=m5.md; rm -rf "$R/work"; mkdir -p "$R/work"; cp "$D/tests/fixtures/$name" "$R/work/$name"; rm -f "$R/out/$name".boardperf.json
