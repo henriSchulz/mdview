@@ -76,6 +76,10 @@ test("an iPad: no sidebar and no tabs, buttons in the corners, the note's name i
   assert.equal(await shown(p, "#sidebar"), false, "no sidebar");
   assert.equal(await shown(p, "#tabs"), false, "no tabs");
   assert.equal(await p.evaluate(() => document.body.dataset.sidebar), "closed");
+  // (laid out for a finger under its own layout, as before the rules left `pointer: coarse` — docs/BUGS.md 116)
+  assert.equal(await p.evaluate(() => document.documentElement.hasAttribute("data-touch")), true, "the window is laid out for a finger");
+  assert.deepEqual(await p.evaluate(() => [getComputedStyle(document.documentElement).touchAction, getComputedStyle(document.body).userSelect]), ["pan-x pan-y", "none"],
+    "an app, not a page: not pinched larger, a finger resting on a button selects nothing");
   const all = await rect(p, "#ipad-nav .ip-all"), bar = await rect(p, "#toolbar"), tools = await rect(p, "#ipad-tools");
   assert.ok(all.x <= 24 && all.y <= 24 && all.w === 44 && all.h === 44, `the button of four parts at the top left: ${JSON.stringify(all)}`);
   assert.ok(1180 - bar.right <= 24 && bar.y <= 24 && bar.h === 44, `the toolbar at the top right: ${JSON.stringify(bar)}`);

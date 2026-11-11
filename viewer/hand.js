@@ -19,8 +19,8 @@
  * What stands in the window is sized by the device, never by the hand (docs/BUGS.md 76): `<html data-touch>` says the
  * window is laid out for a finger — larger targets, a tab's cross on the chosen tab, a row's "…", the sidebar pulled from
  * the edge. It holds where the system says the pointer is a coarse one, and in the application while the desktop is in
- * tablet mode (Velum's settings, "tablet": the host writes it on <html> and hands a change to setTheme). Not on an iPad,
- * whose layout is its own (viewer/tablet.css). */
+ * tablet mode (Velum's settings, "tablet": the host writes it on <html> and hands a change to setTheme). An iPad, and the
+ * application in tablet mode, have the iPad's layout over it (`<html data-ipad>`: viewer/tablet.js, viewer/tablet.css). */
 "use strict";
 (() => {
   const root = document.documentElement;
@@ -50,7 +50,7 @@
   // the window laid out for a finger: a coarse pointer, or the desktop's tablet mode (set by the host)
   const coarse = typeof matchMedia === "function" ? matchMedia("(pointer: coarse)") : null;
   let tablet = root.hasAttribute("data-touch");
-  const sized = () => { const on = !root.hasAttribute("data-ipad") && (tablet || !!(coarse && coarse.matches)); if (on !== root.hasAttribute("data-touch")) { root.toggleAttribute("data-touch", on); dispatchEvent(new Event("mdtouch")); } };
+  const sized = () => { const on = tablet || !!(coarse && coarse.matches); if (on !== root.hasAttribute("data-touch")) { root.toggleAttribute("data-touch", on); dispatchEvent(new Event("mdtouch")); } };
   sized();
   if (coarse && coarse.addEventListener) coarse.addEventListener("change", sized);
   const setTablet = (on) => { tablet = !!on; sized(); };
