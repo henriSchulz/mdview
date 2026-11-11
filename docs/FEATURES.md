@@ -1467,12 +1467,18 @@ counts — and has no writing help by a model.
   menu's entries for them (Done ends it; a mouse still drags the tiles). The sidebar and the tabs
   keep the menu a held finger opens. A browser on a touch screen (no iPad) keeps its menus.
 - **In tablet mode** (the desktop's: Velum's `tablet-mode`, switched while the app runs) the
-  window is laid out for a finger whatever the hand is at the moment, as on a touch screen
-  that says so: toolbar buttons 40 px, sidebar rows 44 px, tabs 40 px, menu rows 40 px, a
+  application has the iPad's layout (above), in a window that is not narrow: no sidebar and no
+  tabs, All Notes behind the button of four parts, the outline, find and share at the top right,
+  the history and the pencil at the bottom left, the active mode's rail at the bottom right.
+  The hand stays the application's: a finger has the bars of tiles and the edit menu, a mouse
+  its menus. Out of tablet mode the sidebar is open again if it was, and the tabs are back.
+  The window is laid out for a finger whatever the hand is at the moment, as on a touch screen
+  that says so (an iPad too): toolbar buttons 40 px, sidebar rows 44 px, tabs 40 px, menu rows 40 px, a
   block's handle 30 × 34 px, a toast's and the update's buttons 36 px, fields 16 px; code shows
   its language and Copy without a hover; a tap is a tap (no wait for a second one), and a
-  finger resting on a button, a row or a title selects nothing. The chosen tab has its ✕ in
-  the sign's place, as large as a finger (the others are closed from their menu). A finger
+  finger resting on a button, a row or a title selects nothing. On a touch screen with no
+  layout of its own (no iPad, no tablet mode) the chosen tab has its ✕ in
+  the sign's place, as large as a finger (the others are closed from their menu), and a finger
   drawn in from the window's left edge brings the shut sidebar out over the note, one drawn
   back over it to the left puts it away, a tap beside it too. Two fingers drawn sideways over
   the note go back (to the right) and forward (to the left), as a mouse's side buttons: a

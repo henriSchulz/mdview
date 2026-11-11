@@ -2,20 +2,20 @@
  * at the foot instead, with panels rising from them; a tile of the Insert panel held and put into the note by the finger;
  * in All Notes a tile held is chosen, and the bar has what the file menu has for what is chosen; on text that can be edited a
  * held finger has the edit menu, a row of words over it (Cut · Copy · Paste · Select All).
- * On an iPad always (`<html data-ipad>`: its own layout, viewer/tablet.js); in the application (and WebKitGTK, its web view)
+ * On an iPad always (`<html data-ipad>` in a browser: its own layout, viewer/tablet.js); in the application (and WebKitGTK, its web view)
  * while the hand is a finger (`<html data-finger>`: viewer/hand.js) — Henri, 2026-10-25: the application on Linux under the
  * tablet's fingers; not in a narrow window, which has the phone's layout. A mouse or a touchpad there, and the menus are
- * back. Its look: viewer/tablet.css. */
+ * back — in its tablet mode too, which has the iPad's layout but keeps the application's hand. Its look: viewer/tablet.css. */
 "use strict";
 (() => {
   const P = window.MdPage;
   const root = document.documentElement;
   const { T, esc, ICON, post, motionMs } = P; // viewer/base.js
   const body = document.body;
-  const IPAD = root.hasAttribute("data-ipad");
   const wide = window.matchMedia ? matchMedia("(min-width: 761px) and (min-height: 600px)") : { matches: false, addEventListener() {} }; // (a phone, a narrow window: its own layout stays — viewer/narrow.css)
   const GTK = !!(window.MdHand && MdHand.GTK);
   const APP = P.DESKTOP || !!(window.MdHand && MdHand.GTK); // (the application; a browser on a touch screen keeps the menus a finger holds)
+  const IPAD = root.hasAttribute("data-ipad") && !APP; // (an iPad's browser: the application's tablet mode lays the window out as one — viewer/tablet.js —, the hand stays the application's)
   const on = () => IPAD || (APP && root.hasAttribute("data-finger") && wide.matches);
   // <html data-tiles> while it holds: the bars' look (viewer/tablet.css); what stands in the window stays where it is, a press would move it under the finger
   const mark = () => { if (on() !== root.hasAttribute("data-tiles")) root.toggleAttribute("data-tiles", on()); };

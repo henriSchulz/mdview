@@ -1,6 +1,8 @@
-/* mdview, the page — the iPad's own layout (Henri chose it, 2026-10-20: Craft's look, and no sidebar).
- * Only where the boot script said the page is on an iPad (`<html data-ipad>`: web/lib/page.ts) and the
- * window is not a narrow one: in Split View and Slide Over the phone's layout stays (viewer/narrow.css).
+/* mdview, the page — the iPad's own layout (Henri chose it, 2026-10-20: Craft's look, and no sidebar), the application's in tablet mode.
+ * Only where the boot script said the page is on an iPad (`<html data-ipad>`: web/lib/page.ts), or in the application
+ * while the desktop is in tablet mode (Henri, 2026-11-11: the window laid out for a finger, `<html data-touch>` — viewer/hand.js;
+ * switched while it runs, below), and the window is not a narrow one: in Split View and Slide Over the phone's layout
+ * stays (viewer/narrow.css).
  * What it adds (its look: viewer/tablet.css):
  * - at the top left a button of four parts: to All Notes, and from there back to the note. The note
  *   shrinks into its tile there (overview.js has the tile: aria-current), and a tile opened grows into
@@ -16,11 +18,12 @@
 (() => {
   const P = window.MdPage;
   const root = document.documentElement;
-  if (!root.hasAttribute("data-ipad")) return;
+  if (!root.hasAttribute("data-ipad") && !P.DESKTOP) return;
   const { T, esc, ICON } = P; // viewer/base.js
   const body = document.body;
-  const wide = matchMedia("(min-width: 761px) and (min-height: 600px)"); // (as viewer/tablet.css says it)
-  const on = () => wide.matches;
+  const wide = window.matchMedia ? matchMedia("(min-width: 761px) and (min-height: 600px)") : { matches: false, addEventListener() {} }; // (as viewer/tablet.css says it)
+  const ipad = () => root.hasAttribute("data-ipad");
+  const on = () => ipad() && wide.matches;
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // --- the button of four parts, and the note's name beside it
@@ -66,16 +69,17 @@
     nav.querySelector(".ip-title span").textContent = where();
     const w = tools.querySelector('[data-ip="write"]');
     if (w) w.setAttribute("aria-pressed", String(P.mode === "active"));
-    if (on() && body.dataset.sidebar === "open" && P.showSidebar) P.showSidebar(false, false);
+    if (on() && body.dataset.sidebar === "open" && P.showSidebar) { gave = true; P.showSidebar(false, false); }
     titled();
   }
   /* All Notes shut some other way (Esc, a key, the back of a tab): the note comes back out of the tile it went into */
   const shut = () => setTimeout(() => { if (hidden && !coming && !body.hasAttribute("data-overview")) toNote(asTile(shrunkTo, P.current && P.current.path), false); }, 0);
-  new MutationObserver(() => { sync(); if (hidden && !body.hasAttribute("data-overview")) shut(); }).observe(body, { attributes: true, attributeFilter: ["data-overview", "data-view", "data-sidebar", "data-mode"] });
+  new MutationObserver(() => { if (!ipad() && !hidden) return; sync(); if (hidden && !body.hasAttribute("data-overview")) shut(); }).observe(body, { attributes: true, attributeFilter: ["data-overview", "data-view", "data-sidebar", "data-mode"] });
   wide.addEventListener("change", sync);
 
   // the note's name goes into the bar when its title has scrolled away
   function titled() {
+    if (!ipad()) return;
     const b = nav.querySelector(".ip-title b"), n = name();
     if (b.textContent !== n) { b.textContent = n; nav.querySelector(".ip-title span").textContent = where(); }
     const col = column(), h = col && col.querySelector(":scope h1, :scope .pm > h1");
@@ -205,6 +209,7 @@
     let was = { path: null, mode: null };
     const shutPanel = () => { if (window.MdActive && MdActive.panel && MdActive.panel.isOpen) MdActive.panel.show(false, false); };
     const check = () => {
+      if (!ipad()) { was = { path: null, mode: null }; return; } // (the application out of tablet mode: the panel stays as a mouse left it)
       const now = { path: P.current && P.current.path, mode: P.mode };
       if (body.hasAttribute("data-overview") || (was.path && now.path !== was.path) || (was.mode && now.mode !== was.mode)) shutPanel();
       was = now;
@@ -221,6 +226,21 @@
     visualViewport.addEventListener("scroll", kb);
     kb();
   }
+
+  /* --- the application: the layout comes with the desktop's tablet mode and goes with it, while the app runs (the host hands the
+   * mode to setTheme: viewer/hand.js says it as data-touch — a coarse pointer never holds in WebKitGTK). The sidebar it shut is
+   * open again once the mode ends; All Notes and the note stay as they are. */
+  let gave = false; // (the sidebar was open when this layout shut it)
+  function follow() {
+    const now = root.hasAttribute("data-touch");
+    if (now === ipad()) return;
+    root.toggleAttribute("data-ipad", now);
+    if (now) return sync();
+    root.removeAttribute("data-ip-titled");
+    if (gave && P.folder && P.showSidebar) P.showSidebar(true, false);
+    gave = false;
+  }
+  if (P.DESKTOP) { follow(); addEventListener("mdtouch", follow); }
 
   sync();
   P.tablet = { on, sync, toAll, toNote };

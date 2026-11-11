@@ -1134,7 +1134,7 @@
   // (on an iPad, its own layout, the handle has no menu: the bar at the foot has its actions; a finger held on it drags — below.
   // In the application the same while the hand is a finger: viewer/touch.js)
   const IPAD = () => matchMedia("(min-width: 761px) and (min-height: 600px)").matches // (as viewer/tablet.css says it)
-    && (document.documentElement.hasAttribute("data-ipad") || !!(window.MdPage.tiles && MdPage.tiles.on()));
+    && ((document.documentElement.hasAttribute("data-ipad") && !window.MdPage.DESKTOP) || !!(window.MdPage.tiles && MdPage.tiles.on())); // (the application's tablet mode: the same while the hand is a finger, a mouse has the menu)
   handle.addEventListener("contextmenu", (e) => {
     e.preventDefault(); e.stopPropagation();
     if (IPAD()) return;

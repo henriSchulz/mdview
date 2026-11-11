@@ -114,11 +114,13 @@ app() { # app SECONDS ENV… -- FILE…
   local secs=$1; shift; local envs=(); while [[ $1 != -- ]]; do envs+=("$1"); shift; done; shift
   # (the cases check the app's own look unless they choose one: Velum Refined is the look to begin with since 2026-10-30, and
   # with Velum installed it would lay out what they measure differently — the orail case and the shots choose theirs)
+  # (and a window for a mouse, whatever the desktop is in: its tablet mode has the iPad's layout, no sidebar and no tabs —
+  # the touchmode case chooses it, MDVIEW_TOUCH=1)
   local st="$R/state/mdview/state.json"; mkdir -p "$R/state/mdview"; [[ -s $st ]] || echo '{}' > "$st"
   jq -e '.active.look' "$st" >/dev/null 2>&1 || { jq '.active = ((.active // {}) + {look: "app"})' "$st" > "$st.new" && mv "$st.new" "$st"; }
   env -u HYPRLAND_INSTANCE_SIGNATURE WAYLAND_DISPLAY="$(wl)" HYPRLAND_INSTANCE_SIGNATURE="$(sig)" GDK_BACKEND=wayland \
     XDG_STATE_HOME="$R/state" XDG_DATA_HOME="$R/data" XDG_CACHE_HOME="$R/cache" MDVIEW_DEBUG=1 MDVIEW_NO_KEYRING=1 \
-    WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-1}" "${envs[@]}" \
+    MDVIEW_TOUCH="${MDVIEW_TOUCH:-0}" WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-1}" "${envs[@]}" \
     setsid -f timeout "$secs" dbus-run-session -- "$APP" "$@" >"$R/app.log" 2>&1
 }
 # (this rig's own window: several rigs stand side by side on the hidden workspace)
@@ -344,13 +346,13 @@ case "${1:-}" in
     done
     exit $fail ;;
   touchmode)
-    # the window laid out for a finger in the desktop's tablet mode (MDVIEW_TOUCH=1 as Velum's "tablet": true): dev/probe-touchmode.js
+    # the window laid out for a finger in the desktop's tablet mode (MDVIEW_TOUCH=1 as Velum's "tablet": true), the iPad's layout: dev/probe-touchmode.js
     rm -rf "$R/work"; N="$R/work/notes"; mkdir -p "$N"; cp "$D/tests/fixtures/basics.md" "$N/a.md"; cp "$D/tests/fixtures/basics.md" "$N/b.md"
     rm -f "$R/out"/*.touchmode.json; st="$R/state/mdview/state.json"; mkdir -p "$R/state/mdview"; [[ -s $st ]] || echo '{}' > "$st"
     jq 'del(.opened, .tabs, .last_notes)' "$st" > "$st.new" && mv "$st.new" "$st"
     app 40 MDVIEW_TOUCH=1 MDVIEW_PROBE="$D/probe-touchmode.js" MDVIEW_PROBE_OUT="$R/out" -- "$N"
-    rm -f "$R/out"/*.{peek,chevron}.json
-    for v in peek chevron; do for _ in $(seq 300); do [[ -n $(ls "$R/out"/*.$v.json 2>/dev/null) ]] && break; sleep 0.1; done; for _ in 1 2 3 4 5; do sleep 0.2; shot "$R/out/touchmode-$v.png"; done; done # (the hidden window gets a frame a picture)
+    rm -f "$R/out"/*.{ipad,all,chevron}.json
+    for v in ipad all chevron; do for _ in $(seq 300); do [[ -n $(ls "$R/out"/*.$v.json 2>/dev/null) ]] && break; sleep 0.1; done; for _ in 1 2 3 4 5; do sleep 0.2; shot "$R/out/touchmode-$v.png"; done; done # (the hidden window gets a frame a picture)
     for _ in $(seq 300); do [[ -n $(ls "$R/out"/*.touchmode.json 2>/dev/null) ]] && break; sleep 0.1; done
     pkill -f "^$APP" 2>/dev/null; sleep 0.5
     f=$(ls "$R/out"/*.touchmode.json 2>/dev/null | head -1); [[ -n $f ]] || { echo "FAIL no report"; tail -5 "$R/app.log"; exit 1; }

@@ -1,6 +1,6 @@
 /* mdview — the iPad's own layout (viewer/tablet.js): Craft's look — no sidebar and no tabs, round buttons and
  * capsules that float in the window's corners over the note. Only on an iPad (`<html data-ipad>`, said by the boot
- * script: web/lib/page.ts) and in a window that is not narrow — Split View and Slide Over keep the phone's layout
+ * script: web/lib/page.ts) or in the application while the desktop is in tablet mode (viewer/tablet.js), and in a window that is not narrow — Split View and Slide Over keep the phone's layout
  * (narrow.css). The bars of tiles are also the application's, in a wide window while the hand is a finger (`<html data-tiles>`:
  * viewer/touch.js) — the rail is not: the hand changes with a press, and what stands in the window would move under the finger. Colours, material and shadows are the page's (page.css, chrome.css); times, curves and corners the
  * central ones (motion.css); the sizes are Craft's: 44 px, Apple's measure for what a finger presses. */

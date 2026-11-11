@@ -687,9 +687,13 @@ app itself. Where what is in the code: [`MAP.md`](MAP.md).
     is not focused as it opens under a finger. A web test goes through each case (`tablet.test.mjs`).
 26. **No gliding after two fingers** on the whiteboard; only one finger throws.
 27. Verified in Chromium's touch emulation only. Safari on the iPad is checked by Henri.
-69. **The iPad's layout is the iPad's alone** (viewer/tablet.js, viewer/tablet.css): every rule of it stands
+69. **The iPad's layout is the iPad's alone** (viewer/tablet.js, viewer/tablet.css) — and the application's in the
+    desktop's tablet mode (Henri, 2026-11-11), which sets `data-ipad` from `data-touch` while it runs and takes it away
+    again, the sidebar it shut opened again: every rule of it stands
     under `:root[data-ipad]` inside `@media (min-width: 761px) and (min-height: 600px)` — the desktop, a phone, a
-    touch screen that is no iPad and an iPad in Split View look as they did. It lays the page's own parts out
+    touch screen that is no iPad and an iPad in Split View look as they did. What is the browser's on an iPad (Safari's
+    edit menu, no menu for a mouse) is asked as `data-ipad` *and not the application* (viewer/touch.js `IPAD`): in tablet
+    mode the hand stays the application's (76, 115). `rig.sh touchmode`. It lays the page's own parts out
     otherwise (the toolbar, the rail, All Notes) and calls what they do; it adds no second way of doing a thing.
     Chromium's touch emulation has one touch point and its own user agent: a test of the iPad sets five
     (`Emulation.setTouchEmulationEnabled`) and Safari's agent, or the page is no iPad (`web/test/tablet.test.mjs`).
