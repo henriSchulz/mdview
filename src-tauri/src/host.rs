@@ -83,7 +83,7 @@ mod linux {
     use super::*;
     use gtk::prelude::*;
     use gtk::{gdk, gio, glib};
-    use webkit2gtk::{CacheModel, ContextMenuAction, ContextMenuExt, ContextMenuItemExt, LoadEvent, SettingsExt, SnapshotOptions, SnapshotRegion, WebContextExt, WebViewExt};
+    use webkit2gtk::{CacheModel, ContextMenuAction, ContextMenuExt, ContextMenuItemExt, LoadEvent, PrintOperationExt, SettingsExt, SnapshotOptions, SnapshotRegion, WebContextExt, WebViewExt};
 
     // clipboard formats kept as they are when pasted; anything else is saved as PNG
     const PASTE_MIME: &[(&str, &str)] =
@@ -247,6 +247,39 @@ mod linux {
             Err(_) => false,
         })
         .unwrap_or(false)
+    }
+
+    /// The page printed into a PDF file (Export as PDF…), as printing makes it: Ctrl+P is a
+    /// PrintOperation with its dialog (wry's print), and this is the same operation with the
+    /// dialog's "Print to File" chosen beforehand — the same sheet, paper and engine, no dialog.
+    /// The page is told how it went.
+    pub fn print_pdf(window: &WebviewWindow, file: &Path) {
+        let page = window.clone();
+        let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let Ok(uri) = glib::filename_to_uri(file, None) else { return };
+        let _ = window.with_webview(move |pw| {
+            let settings = gtk::PrintSettings::new();
+            settings.set_printer("Print to File");
+            settings.set(gtk::PRINT_SETTINGS_OUTPUT_FILE_FORMAT.as_str(), Some("pdf"));
+            settings.set(gtk::PRINT_SETTINGS_OUTPUT_URI.as_str(), Some(&uri));
+            let op = webkit2gtk::PrintOperation::new(&pw.inner());
+            op.set_print_settings(&settings);
+            let failed = std::rc::Rc::new(std::cell::Cell::new(false));
+            let toast = move |text: String| {
+                let _ = page.eval(format!("MdView.toast({})", Value::from(text)));
+            };
+            let (was, said) = (failed.clone(), toast.clone());
+            op.connect_failed(move |_, e| {
+                was.set(true);
+                said(format!("Couldn't export the PDF: {e}"));
+            });
+            op.connect_finished(move |_| {
+                if !failed.get() {
+                    toast(format!("Exported “{name}”"));
+                }
+            });
+            op.print();
+        });
     }
 
     /// A part of the page (page coordinates of what is on screen) as a picture on the
@@ -476,6 +509,11 @@ mod other {
 
     pub fn snapshot(window: &WebviewWindow, _rect: [f64; 4], _said: String, _keep: Option<std::path::PathBuf>) {
         let _ = window.eval("MdView.toast(\"Couldn't copy the picture\")");
+    }
+
+    /// (no way yet to print into a file without the dialog: the system's print window, which keeps a PDF too)
+    pub fn print_pdf(window: &WebviewWindow, _file: &Path) {
+        let _ = window.print();
     }
 
     pub fn pointer(_window: &WebviewWindow, _msg: &Value) {}

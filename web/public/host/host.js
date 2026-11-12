@@ -1117,6 +1117,7 @@
       } catch { toast("Couldn't copy the picture"); }
     },
     print() { window.print(); },
+    exportpdf() { window.print(); }, // (Export as PDF: Save as PDF in the browser's print window)
     fullscreen({ on }) { // (the focus mode; the browser may refuse it, and the controls are hidden all the same)
       const d = document;
       try { if (on && !d.fullscreenElement) d.documentElement.requestFullscreen?.()?.catch?.(() => {}); else if (!on && d.fullscreenElement) d.exitFullscreen?.()?.catch?.(() => {}); } catch { /* (not this browser's) */ }

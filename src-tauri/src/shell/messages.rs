@@ -238,6 +238,13 @@ impl Win {
                     let _ = window.print();
                 }
             }
+            // Export as PDF… (viewer/modes.js exportPdf): the note on screen, printed into a file chosen in the system's save window
+            "exportpdf" if cfg!(target_os = "linux") => self.pick(app, Pick::Pdf),
+            "exportpdf" => {
+                if let Some(window) = &self.window {
+                    let _ = window.print(); // (elsewhere no print into a file without the dialog yet: the system's print window keeps a PDF)
+                }
+            }
             // the focus mode (viewer/toolbar.js): the window full screen while it lasts
             "fullscreen" => {
                 if let Some(window) = &self.window {

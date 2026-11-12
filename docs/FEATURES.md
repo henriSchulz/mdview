@@ -1042,7 +1042,7 @@ Raw HTML in a note is rendered (`<br>`, `<details>`, `<img>`, inline `<svg>` …
 - **Sidebar** (`Ctrl+Alt+S`, or the button at the left of the tabs — not shown over All Notes):
   everything that lies in the folder — notes, folders, and every other file. The clock is the folder's history (below). `+` makes a note, a folder, a whiteboard or a notebook, or
   adds files; a right click on a file has Open in New Tab, Open in Default App, Open With…, Show in
-  Finder, Copy, Cut, Duplicate, Copy Path, Rename (`F2`), Hide, Move to Trash (`Del`); a right
+  Finder, Copy, Cut, Duplicate, Copy Path, Export as PDF… (a note), Rename (`F2`), Hide, Move to Trash (`Del`); a right
   click on the empty room has New Note, New Folder, New Whiteboard, New Notebook, Add Files…, Paste and the
   order of the notes. Its edge can be pulled wider or away — peeking out too, where it goes on
   peeking at its new width. `Aa` switches between file names and
@@ -1594,6 +1594,18 @@ browser. Only a project linked to GitHub can share; the web app shows the note.
 - **Stop Sharing** ends the link, within half a minute. So does deleting the note.
 - What is shared is written down in the project (`.mdview/shares.json`), so every device of
   yours knows it, and whoever can read the repository can too.
+
+### Printing, and a PDF
+
+- **Print** (`Ctrl+P`): the note as it reads — from the source editor or the active mode too —,
+  without the window around it, in the system's print window.
+- **Export as PDF…** (a right click beside the note's text, or on a note in the sidebar or in All
+  Notes): the same printed note, kept as a PDF without the print window — the system's save window
+  asks where, beside the note and under its name to begin with. It is what printing it into a
+  file gives, page for page: the same engine, the same sheets and paper, the text as text, every
+  font in the file, formulas in KaTeX's fonts. A note not on screen is opened first. "Exported …"
+  says it is there. (In the browser, and on a Mac or Windows for now, it is the print window, whose
+  Save as PDF keeps it.)
 
 ### Feedback
 

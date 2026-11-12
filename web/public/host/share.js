@@ -70,6 +70,7 @@
     },
     copy({ text }) { navigator.clipboard?.writeText(text || "").catch(() => {}); },
     print() { window.print(); },
+    exportpdf() { window.print(); }, // (Export as PDF: Save as PDF in the browser's print window)
     editcmd({ cmd }) { try { document.execCommand(String(cmd || "").toLowerCase()); } catch { /* (not this browser's) */ } },
     // (everything that would write, open another note, or leave: there is one note here, to be read)
     save() { tell("saveFailed", "a shared note"); },

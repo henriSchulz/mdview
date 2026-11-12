@@ -196,6 +196,8 @@
       const shown = window.MdPrefs?.outline !== false;
       rows.push(null, [window.MdStrings.t(shown ? "menu.outlineHide" : "menu.outlineShow"), "", true, () => { window.MdPrefs = { ...(window.MdPrefs || {}), outline: !shown }; post("prefs", { prefs: { outline: !shown } }); P.prefsChanged(); }, "", sign(shown ? "menu.outlineHide" : "menu.outlineShow")]);
     }
+    // beside a note's text (not in a field, not on a link or a picture): the note kept as a PDF, as it prints (viewer/modes.js)
+    if (!field && !href && !img && !t.closest("#sidebar, #overview, #tabs, .ui-menu, #share, #dlg, #settings") && P.current && /\.(md|markdown|mdown)$/i.test(P.current.path || "") && !P.current.error) rows.push(null, [T("Export as PDF…"), "", true, () => P.exportPdf(), "", sign("Export as PDF…")]);
     // beside the note's text (not in a field, not on a link or a picture): the settings, as from the gear
     if (!field && !href && !img && !t.closest("#sidebar, #overview, #tabs, .ui-menu, #share, #dlg, #settings")) rows.push(null, [window.MdStrings.t("prefs.open"), "Ctrl+,", true, () => P.openSettings(), "", sign("prefs.open")]);
     menuAt(e.clientX, e.clientY, rows);

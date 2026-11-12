@@ -434,14 +434,36 @@
     if (window.MdActive && MdActive.panel) MdActive.panel.sync();
     post("mode", { edit: false });
   }
-  function printDoc() {
+  function printView() {
     if (P.inSource()) { // print the rendered page, not the source
       flushSave();
       draw({ ...P.current, text: edInput.value }, null, true);
     } else if (P.mode === "active" && (!P.drawn || P.drawn.p !== P.current || P.drawn.text !== P.current.text)) {
       draw(P.current, null, true); // what prints is the reading view
     }
+  }
+  function printDoc() {
+    printView();
     post("print");
+  }
+  /* Export as PDF…: the note as printing has it — the same page, the same print sheet, the same engine (Henri, 2026-11-12:
+   * "exakt genau so gut wie das Dokument ausdrucken") —, kept where the system's save window says, without the print window
+   * (the shell: host::print_pdf; a browser has only its print window, Save as PDF in it). A note that is not on screen is
+   * opened first: what is printed is what the window shows. */
+  async function exportPdf(path = P.current && P.current.path) {
+    if (!path || !/\.(md|markdown|mdown)$/i.test(path)) return; // (a note: a whiteboard prints itself, a PDF is one)
+    if (!P.current || P.current.path !== path) {
+      post("note", { path });
+      const until = performance.now() + 5000;
+      while (!P.current || P.current.path !== path || document.body.hasAttribute("data-going")) {
+        if (performance.now() > until) return;
+        await new Promise(requestAnimationFrame);
+      }
+    }
+    if (P.current.kind === "pdf" || P.current.kind === "text" || P.current.error) return;
+    printView();
+    await Promise.all([document.fonts.ready, ...[...content.querySelectorAll("img")].map((img) => img.decode().catch(() => {}))]); // (what is still coming in is in the file too)
+    post("exportpdf", { path, name: (P.current.name || "").replace(/\.(md|markdown|mdown)$/i, "") });
   }
 
   // --- typing helpers. Edits go through execCommand so native undo keeps working.
@@ -569,7 +591,7 @@
   Object.assign(P, { loadIcons, previewOf, pdfShot, isBoardImg, loadBoard, openBoard, openBoardFile, embedBoard, newBoard, boardMade, loadPdf, resolveSoon,
     linkResolved, pdfEmbedsSoon, codeBox, openCode, closeCode, busy, zoomImage, zoomFigure, zoomFigureAt,
     openHistory, openShare, openConflicts, openSettings, loadActive, showActive, activeChanged,
-    leaveActiveNow, leaveEditNow, printDoc, edReplace, insertImage });
+    leaveActiveNow, leaveEditNow, printDoc, exportPdf, edReplace, insertImage });
   // … and what changes while the page runs (set from elsewhere where a second function is given)
   // ---------------------------------------------------------------- what a file shows of itself, small
   /* All Notes' tiles and the sidebar's sheets show a note by its beginning and a PDF by its first page. */

@@ -101,6 +101,8 @@ pub enum Pick {
     Reference,
     /// the folder a repository fetched from GitHub is put in
     Parent,
+    /// where the note on screen is kept as a PDF (Export as PDF…)
+    Pdf,
 }
 
 #[cfg(not(windows))]

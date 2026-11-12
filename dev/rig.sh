@@ -41,6 +41,7 @@
 #   dev/rig.sh zoom                  a note larger and smaller: Ctrl or Super with + − 0, the settings' text size
 #   dev/rig.sh adjust                a PDF embed's region adjusted in its dialog, with the real pointer
 #   dev/rig.sh textmenu              the menu for text in the reading view and in a field
+#   dev/rig.sh pdfexport             Export as PDF…: the note on screen (from the source editor) and another from the sidebar, printed into a file as printing makes it
 #   dev/rig.sh editmenu              the edit menu under a held finger: on the note's text and a field only, its words, what they do; a picture of it in each look (EDITMENU_SHOTS=dir)
 #   dev/rig.sh shots                 screenshots of the newer parts, for looking at
 #   dev/rig.sh ovlook [FOLDER]       All Notes as it looks (tiles, list, subfolders) on a copy of FOLDER: screenshots only
@@ -1514,6 +1515,33 @@ PY
     [[ -f $R/out/$name.textmenu.json ]] || { echo "no report"; tail -5 "$R/app.log"; exit 1; }
     jq -r '.steps[], (.error // empty)' "$R/out/$name.textmenu.json"
     ! jq -r '.steps[], (.error // empty)' "$R/out/$name.textmenu.json" | grep -qv '^ok' ;;
+  pdfexport)
+    # (what is in the files: the reading view's text as text, its fonts embedded — KaTeX's for the formulas —, nothing of the window around it)
+    rm -rf "$R/work"; mkdir -p "$R/work/notes"; cp "$D"/tests/fixtures/{basics,math}.md "$R/work/notes/"; python3 "$D/gen-pdf.py" "$R/work/notes/paper.pdf" 1
+    rm -f "$R/out"/*.pdfexport.json "$R/out"/*.one.json "$R/out"/pdfexport-*.pdf
+    app 90 MDVIEW_PROBE="$D/probe-pdfexport.js" MDVIEW_PROBE_OUT="$R/out" MDVIEW_SAVE_AS="$R/out/pdfexport.pdf" -- "$R/work/notes"
+    for _ in $(seq 600); do ls "$R/out"/*.one.json >/dev/null 2>&1 && break; sleep 0.1; done
+    sleep 0.3; cp "$R/out/pdfexport.pdf" "$R/out/pdfexport-one.pdf" 2>/dev/null
+    for _ in $(seq 600); do ls "$R/out"/*.pdfexport.json >/dev/null 2>&1 && break; sleep 0.1; done
+    sleep 0.3; pkill -f "^$APP" 2>/dev/null
+    st="$R/state/mdview/state.json"; [[ -f $st ]] && jq 'del(.active, .opened, .tabs)' "$st" > "$st.new" && mv "$st.new" "$st" # (the settings of the test never stay)
+    rep=$(ls "$R/out"/*.pdfexport.json 2>/dev/null | head -1); [[ -n $rep ]] || { echo "no report"; tail -5 "$R/app.log"; exit 1; }
+    jq -r '.steps[], (.error // empty)' "$rep"
+    rc=0; check() { if "${@:2}"; then echo "ok   $1"; else echo "FAIL $1"; rc=1; fi; }
+    one="$R/out/pdfexport-one.pdf"; two="$R/out/pdfexport.pdf"
+    t1=$(pdftotext -layout "$one" - 2>/dev/null); t2=$(pdftotext -layout "$two" - 2>/dev/null)
+    has() { [[ $1 == *"$2"* ]]; }; hasnt() { [[ $1 != *"$2"* ]]; }
+    fonts() { pdffonts "$1" 2>/dev/null | awk 'NR > 2'; }
+    unembedded() { fonts "$1" | awk '$(NF-4) != "yes"' | grep -q .; }
+    check "the first is a PDF" eval 'pdfinfo "$one" >/dev/null 2>&1'
+    check "… with the note's words as text" has "$t1" "Heading one"
+    check "… rendered, from the source editor: the reading view, not the source" eval 'has "$t1" "underscore strong" && hasnt "$t1" "**strong**" && hasnt "$t1" "# Heading one"'
+    check "… nothing of the window around the note (the sidebar's other notes, the toolbar)" eval 'hasnt "$t1" "math" && hasnt "$t1" "paper" && hasnt "$t1" "Outline"'
+    check "… the note's own font (Inter), every font embedded" eval 'fonts "$one" | grep -q Inter && ! unembedded "$one"'
+    check "the second, from the sidebar: the other note" eval 'has "$t2" "prices" && hasnt "$t2" "Heading one"'
+    check "… its formulas in KaTeX's fonts, as text — no picture in the file" eval 'fonts "$two" | grep -q KaTeX && [[ -z $(pdfimages -list "$two" 2>/dev/null | awk "NR > 2") ]]'
+    jq -r '.steps[], (.error // "ok")' "$rep" | grep -qv '^ok' && rc=1
+    exit $rc ;;
   edges)
     rc=0
     for name in empty.md only-code.md m5.md; do

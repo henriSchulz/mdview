@@ -895,6 +895,7 @@
       "Couldn't save: {0}": "Speichern fehlgeschlagen: {0}",
       "Cut": "Ausschneiden",
       "Download": "Herunterladen",
+      "Export as PDF…": "Als PDF exportieren …",
       "File changed on disk — keeping your edits": "Die Datei wurde außerhalb geändert – deine Änderungen bleiben",
       "Find": "Suchen",
       "Find (Ctrl+F)": "Suchen (Ctrl+F)",

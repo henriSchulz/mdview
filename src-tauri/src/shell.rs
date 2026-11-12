@@ -62,6 +62,8 @@ static DEBUG: LazyLock<bool> = LazyLock::new(|| env("MDVIEW_DEBUG").is_some());
 // <file name>.<name>.json. See dev/rig.sh.
 static PROBE: LazyLock<Option<String>> = LazyLock::new(|| env("MDVIEW_PROBE"));
 static PROBE_OUT: LazyLock<Option<String>> = LazyLock::new(|| env("MDVIEW_PROBE_OUT"));
+// Development (dev/rig.sh pdfexport): the file the system's save window would give, without the window.
+static SAVE_AS: LazyLock<Option<String>> = LazyLock::new(|| env("MDVIEW_SAVE_AS"));
 static WIKI_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"!?\[\[([^\[\]\n]+?)\]\]").unwrap());
 static TASK_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([\s>]*(?:[-*+]|\d+[.)])\s+\[)(.)(\])").unwrap());
 static WORD_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\w-]+").unwrap());
@@ -218,6 +220,12 @@ fn name_of(path: &Path) -> String {
 
 fn dir_of(path: &Path) -> PathBuf {
     path.parent().map(Path::to_path_buf).unwrap_or_default()
+}
+
+/// A PDF's file as the save window gave it: a name typed without ".pdf" gets it.
+fn pdf_named(file: PathBuf) -> PathBuf {
+    let is_pdf = file.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
+    if is_pdf { file } else { PathBuf::from(format!("{}.pdf", file.to_string_lossy())) }
 }
 
 fn take(text: &str, n: usize) -> String {
@@ -994,13 +1002,23 @@ impl Win {
 
     fn pick(&self, app: &App, what: Pick) {
         let Some(window) = &self.window else { return };
+        if let (Pick::Pdf, Some(file)) = (what, SAVE_AS.as_ref()) {
+            let _ = app.tx.send(Event::Picked { label: self.label.clone(), what, path: Some(file.into()) });
+            return;
+        }
         let mut dialog = app.handle.dialog().file().set_parent(window);
         let here = self.folder.clone().or_else(|| self.path.as_deref().map(dir_of));
+        let here = if matches!(what, Pick::Pdf) { self.path.as_deref().map(dir_of) } else { here }; // (a PDF of a note: beside it, under its name)
         dialog = match what {
             Pick::Folder => dialog.set_title("Open Folder"),
             Pick::Parent => dialog.set_title("Folder to Put the Repository In"),
             Pick::File => dialog.set_title("Open Markdown").add_filter("Markdown", scan::MD_EXT).add_filter("Text", scan::TEXT_EXT),
             Pick::Reference => dialog.set_title("Reference picture").add_filter("Pictures", scan::IMAGE_EXT),
+            Pick::Pdf => {
+                let Some(note) = self.path.as_deref() else { return };
+                let name = note.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                dialog.set_title("Export as PDF").add_filter("PDF", &["pdf"]).set_file_name(format!("{name}.pdf"))
+            }
         };
         if let Some(dir) = here.filter(|_| !matches!(what, Pick::Reference)) {
             dialog = dialog.set_directory(dir);
@@ -1012,6 +1030,7 @@ impl Win {
         };
         match what {
             Pick::Folder | Pick::Parent => dialog.pick_folder(done),
+            Pick::Pdf => dialog.save_file(done),
             _ => dialog.pick_file(done),
         }
     }
@@ -1050,6 +1069,11 @@ impl Win {
             }
             (Pick::File, Some(file)) => self.open_path(app, &file, None, true),
             (Pick::Reference, Some(p)) => self.js("MdView.graphicImage", &[json!(s(&p)), json!(format!("{}?{}", file_url(&p), now())), Value::Null]),
+            (Pick::Pdf, Some(file)) => {
+                if let Some(window) = &self.window {
+                    host::print_pdf(window, &pdf_named(file));
+                }
+            }
             _ => {}
         }
     }

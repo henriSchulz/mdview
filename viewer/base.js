@@ -20,7 +20,7 @@
   const content = document.getElementById("content");
   const baseEl = document.querySelector("base");
   // Anything that leaves the file or the window hands over unsaved edits first.
-  const LEAVING = new Set(["back", "forward", "open", "reload", "close", "print", "external", "note", "newnote", "quicknote", "folder", "rename", "move", "trash", "tab", "link", "wikilink"]); // (a link followed leaves the note too: what was typed a moment ago is in the file first)
+  const LEAVING = new Set(["back", "forward", "open", "reload", "close", "print", "exportpdf", "external", "note", "newnote", "quicknote", "folder", "rename", "move", "trash", "tab", "link", "wikilink"]); // (a link followed leaves the note too: what was typed a moment ago is in the file first)
   let leaving = false; // a save because the note, the mode or the window is being left (not the timer's)
   const post = (type, data = {}) => {
     if (LEAVING.has(type)) { leaving = true; window.MdBoard?.leave?.(); P.flushSave(); leaving = false; } // (an open whiteboard is the note's: what is drawn goes first)
@@ -160,7 +160,7 @@
     "menu.openLink": "external", "Copy Link": "link", "Copy Image": "picture", "Go to PDF": "pdf", "menu.openPdf": "pdf",
     "Show Large": "zoom", "menu.showLarge": "zoom", "menu.propsHide": "eyeOff", "menu.propsShow": "eye",
     "menu.outlineHide": "eyeOff", "menu.outlineShow": "eye", "prefs.open": "gear",
-    "menu.delete": "trash", "ai.transform": "spark",
+    "menu.delete": "trash", "ai.transform": "spark", "Export as PDF…": "pdf",
     // a whiteboard's (board/select.js: context; board.js: pageRows)
     "board.duplicate": "duplicate", "board.front": "front", "board.toBack": "back", "board.link": "connect",
     "board.group": "group", "board.ungroup": "ungroup", "board.lock": "lock", "board.unlock": "unlock",

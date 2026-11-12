@@ -1057,6 +1057,7 @@
     entry("copypath", "clip", T("Copy Path"), "file dir") +
     `<div class="menu-rule" data-for="file dir many"></div>` +
     entry("share", "share", T("Share…"), "file") +
+    entry("exportpdf", "pdf", T("Export as PDF…"), "file") +
     entry("look", "palette", T("Colour and Icon…"), "dir") +
     entry("fav", "palette", T("Add to Favourites"), "dir") +
     entry("rename", "rename", T("Rename"), "file dir", "F2") +
@@ -1139,6 +1140,7 @@
   function ctxLacks(cmd, item, kind) {
     // (beside what is in the window only what makes a note and a PDF with it: viewer/split.js)
     if (cmd === "openbeside") return !(item.dataset && item.dataset.kept == null && P.splitFor((ctxTile ? item.dataset.path : item.dataset.key) || ""));
+    if (cmd === "exportpdf") return !/\.(md|markdown|mdown)$/i.test((item.dataset && (item.dataset.path || item.dataset.key)) || ""); // (a note: viewer/modes.js exportPdf)
     if (!FILE_CMDS.includes(cmd) && !(item.dataset && item.dataset.kept != null)) return false;
     if (FILE_CMDS.includes(cmd) && (!FILEWORK || (folder && folder.quick))) return true; // (what only a host that works with files as files does: viewer/base.js)
     const path = item.dataset ? item.dataset.path || item.dataset.key || "" : "", board = /\.board\.svg$/i.test(path), kept = !!item.dataset && item.dataset.kept != null;
@@ -1234,6 +1236,7 @@
       else if (cmd === "embed") P.embedBoard(path);
       else if (cmd === "boardnote") { MdOverview.close(false); post("note", { path: item.dataset.note }); }
       else if (cmd === "boardfree") post("board-free", { path });
+      else if (cmd === "exportpdf") { if (tile && window.MdOverview) MdOverview.close(false); P.exportPdf(path); } // (a note not on screen is opened first)
       else if (fileCmd(cmd, [path], into || (path ? parentOf(path) : folder.root))) { /* done */ }
       else if (cmd.startsWith("sort:")) setSort(cmd.slice(5));
       else if (cmd === "history:show") openHistory();

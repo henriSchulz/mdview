@@ -149,6 +149,7 @@ The whiteboard in the note (tap it to open it):
     editcmd({ cmd }) { try { document.execCommand(String(cmd || "").toLowerCase()); } catch { /* (not this browser's) */ } },
     external({ url }) { if (/^(https?:|mailto:)/i.test(url || "")) window.open(url, "_blank", "noopener,noreferrer"); },
     print() { window.print(); },
+    exportpdf() { window.print(); }, // (Export as PDF: Save as PDF in the browser's print window)
     // a PDF's bytes, in pieces (as host.js hands them)
     async pdfdata({ path, id }) {
       try {
