@@ -85,6 +85,7 @@ fn file_url(path: &Path) -> String {
 }
 ```
 
+<!-- wide -->
 | Weg | Python-Hülle | Rust-Hülle |
 |---|---|---|
 | Seite → Hülle | `webkit.messageHandlers` | `MdHost.post` |
@@ -97,9 +98,9 @@ fn file_url(path: &Path) -> String {
 
 - [ ] Beim Öffnen blitzt nichts Magentafarbenes auf.
 - [ ] Im Dock und in der Fensterliste steht das App-Icon, nicht ein Platzhalter.
+  - [x] Fenster schließen, gleich wieder öffnen: es ist sofort da (das Programm bleibt 15 Minuten liegen).
+  - [x] Fenstergröße ändern, schließen, öffnen: die Größe ist geblieben.
 - [ ] `mdview` ein zweites Mal im Terminal starten: kein neues Programm, das Fenster kommt nach vorn.
-- [ ] Fenster schließen, gleich wieder öffnen: es ist sofort da (das Programm bleibt 15 Minuten liegen).
-- [ ] Fenstergröße ändern, schließen, öffnen: die Größe ist geblieben.
 
 ### Lesen und Wechseln
 
@@ -131,7 +132,8 @@ fn file_url(path: &Path) -> String {
 
 ### System
 
-- [ ] Omarchy-Theme wechseln: die Farben folgen ohne Neustart.
+* [ ] Omarchy-Theme wechseln: die Farben folgen ohne Neustart.
+
 - [ ] Drucken (<kbd>Ctrl</kbd>+<kbd>P</kbd>) öffnet den Druckdialog.
 - [ ] Einstellungen öffnen: unten steht die Version (Commit und Datum).
 
