@@ -1298,8 +1298,8 @@
   let intoEl = null; // the page's line the blocks would go into
   let colEl = null; // the column the blocks would go into
   function showLine(t) {
-    if (colEl && (!t || t.col !== colEl)) { colEl.classList.remove("drop-col"); colEl = null; }
-    if (t && t.col && t.col !== colEl) { colEl = t.col; colEl.classList.add("drop-col"); }
+    colEl = (t && t.col) || null;
+    A.columns.mark(colEl); // (its mark lies over it: the column itself is the editor's, and is not touched)
     if (intoEl && (!t || t.el !== intoEl)) { intoEl.classList.remove("drop-into"); intoEl = null; }
     if (t && t.into) { delete line.dataset.on; intoEl = t.el; intoEl.classList.add("drop-into"); return; }
     if (!t) { delete line.dataset.on; return; }

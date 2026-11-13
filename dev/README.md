@@ -61,6 +61,7 @@ what it reports to `MDVIEW_PROBE_OUT`.
 MDVIEW_THEME_DIR=/nonexistent ./rig.sh m5               # any probe in the light fallback theme
 ./rig.sh m5                                             # context menu, formatting bar, undo and caret across modes, closing question
 ./rig.sh typing corpus/docs/pandoc-manual.md            # time per keystroke and per save
+./rig.sh feel ~/Documents/Notes "A note.md"              # how a note feels: busy time and frames under the pointer, scrolled, a block dragged, typing (a folder is copied)
 ./rig.sh regress tests/fixtures/basics.md               # reading view and source editor unchanged since main?
 ./rig.sh stop
 ```
@@ -72,6 +73,14 @@ MDVIEW_THEME_DIR=/nonexistent ./rig.sh m5               # any probe in the light
   `BASE=<ref>`) and against this checkout: rendered HTML, layout, the editor's
   typing helpers, the saved file and screenshots must be identical. Run it
   whenever `viewer.js` or `viewer.css` changes.
+
+## What is slow in the app as it is used (`feel-record.sh`)
+
+The rig is a small window in a compositor of its own; what is slow on the real screen need not be
+slow there. `dev/feel-record.sh [FILE or FOLDER]` starts the installed app with a recorder in its
+pages (`probe-record.js`): every block dragged, every run of typing or scrolling is written down
+with its frames, and every moment the page could take nothing with what was being done then.
+`dev/feel-record.sh --show` prints it, the worst first. Nothing of a note's text is recorded.
 
 ## The whiteboard alone (`board-lab.html`)
 

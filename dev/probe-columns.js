@@ -77,8 +77,11 @@
       await sleep(320); // (the handle comes when the pointer has rested on the block a moment)
       const dt = new DataTransfer(), hr = h.getBoundingClientRect();
       h.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, clientX: hr.left + 9, clientY: hr.top + 9, dataTransfer: dt }));
-      (document.elementFromPoint(x, y) || document.body).dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer: dt }));
-      const lr = line.getBoundingClientRect(), dg = A.blocks.dragging(), shown = { on: line.hasAttribute("data-on"), w: lr.width, h: lr.height, x: lr.left, over: A.blocks.over() && A.blocks.over().textContent.slice(0, 8), drag: dg && [dg.from, dg.to], under: (document.elementFromPoint(x, y) || {}).tagName, col: !!view.dom.querySelector(".col.drop-col") };
+      // (held there for a few moves of the pointer: what the editor makes of them — nothing, the mark is not the note's)
+      let tx = 0; const us = view.updateState; view.updateState = function (st) { tx++; return us.call(this, st); };
+      for (let i = 0; i < 4; i++) { (document.elementFromPoint(x, y) || document.body).dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, clientX: x + (i % 2), clientY: y, dataTransfer: dt })); await sleep(25); }
+      view.updateState = us;
+      const lr = line.getBoundingClientRect(), dg = A.blocks.dragging(), shown = { tx, on: line.hasAttribute("data-on"), w: lr.width, h: lr.height, x: lr.left, over: A.blocks.over() && A.blocks.over().textContent.slice(0, 8), drag: dg && [dg.from, dg.to], under: (document.elementFromPoint(x, y) || {}).tagName, col: !!document.querySelector(".col-drop[data-on]") };
       (document.elementFromPoint(x, y) || document.body).dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer: dt }));
       h.dispatchEvent(new DragEvent("dragend", { bubbles: true }));
       await sleep(250);
@@ -109,6 +112,7 @@
       s = await drag("Beta", c.left + 60, d.top + d.height / 2);
       ok("under a short column (beside a longer one's second block): into that column, at its end", shape() === "Columns (Alpha+Delta | Right+Beta) Gamma", shape());
       ok("… the line stood in that column, no wider than it, and the column was marked", s.on && s.col && s.x >= c.left - 2 && s.x + s.w <= c.right + 2 && s.h <= 3 && !view.dom.querySelector(".col.drop-col"), [s, c.left, c.right]);
+      ok("… and the editor did nothing while it was held there (the mark is not a change of the note)", s.tx === 0, s.tx);
       undo(); await sleep(150);
       // … and a few pixels further down, under the row: the other of the two places there
       const rowB = view.dom.querySelector(".cols").getBoundingClientRect();
@@ -129,7 +133,7 @@
         const x = cR.left + 60, y = dd.top + dd.height / 2, pl = [...document.querySelectorAll(".blk-line")].find((l) => l !== line);
         tile.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, clientX: 5, clientY: 5, dataTransfer: dt }));
         document.elementFromPoint(x, y).dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer: dt }));
-        const lr = pl.getBoundingClientRect(), marked = !!view.dom.querySelector(".col.drop-col");
+        const lr = pl.getBoundingClientRect(), marked = !!document.querySelector(".col-drop[data-on]");
         document.elementFromPoint(x, y).dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer: dt }));
         document.dispatchEvent(new DragEvent("dragend", { bubbles: true }));
         await sleep(250);

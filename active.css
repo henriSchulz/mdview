@@ -878,7 +878,10 @@ body.blk-dragging .pm .blk-sel { opacity: 0.35; }
 
 /* … or the page of the note it would go into: its line is marked */
 /* … into a column: the column is marked, the line as wide as it (under the row instead: the line as wide as the text, no column marked) */
-.pm .col.drop-col { border-radius: var(--radius-control); background: color-mix(in srgb, var(--accent) 7%, transparent); box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 7%, transparent); }
+/* (an element of its own over the column, 8 px larger all round — the column is the editor's: a class on it is read as a change of the note) */
+.col-drop { position: absolute; top: 0; left: 0; z-index: 25; box-sizing: border-box; border-radius: calc(var(--radius-control) + 8px); background: color-mix(in srgb, var(--accent) 7%, transparent); pointer-events: none; display: none; }
+.col-drop[data-on] { display: block; }
+@media print { .col-drop { display: none !important; } }
 .pm .page-row.drop-into { box-shadow: 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 /* where a block dragged by its handle will go */
 .blk-line { position: absolute; top: 0; left: 0; z-index: 26; height: 2px; border-radius: 1px; background: var(--accent); pointer-events: none; opacity: 0; transition: opacity calc(var(--dur-fast) * 0.7) var(--ease-exit); }

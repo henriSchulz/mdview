@@ -205,8 +205,8 @@
   }
   let colEl = null; // the column it would go into
   const showLine = (g) => {
-    if (colEl && (!g || g.col !== colEl)) { colEl.classList.remove("drop-col"); colEl = null; }
-    if (g && g.col && g.col !== colEl) { colEl = g.col; colEl.classList.add("drop-col"); }
+    colEl = (g && g.col) || null;
+    window.MdActive.columns.mark(colEl);
     if (!g) { delete line.dataset.on; return; }
     line.style.left = g.x + scrollX + "px";
     line.style.width = g.w + "px";

@@ -182,6 +182,23 @@
     return side > 0 ? pos + 1 + a.nodeSize + 1 : pos + 2;
   }
 
+  /* The column something dragged would go into is marked — by an element of its own that lies over it, never by a class on
+   * the column: the column is the editor's, and a change to it is read as a change of the note (a transaction at every move
+   * of the pointer, the row drawn anew each time). */
+  const dropMark = document.createElement("div");
+  dropMark.className = "col-drop";
+  dropMark.setAttribute("aria-hidden", "true");
+  document.body.appendChild(dropMark);
+  let marked = null;
+  function mark(el) {
+    if (!el || !el.isConnected) { marked = null; delete dropMark.dataset.on; return; }
+    const r = el.getBoundingClientRect(), left = r.left - 8 + scrollX + "px", top = r.top - 8 + scrollY + "px", w = r.width + 16 + "px", h = r.height + 16 + "px";
+    if (marked === el && dropMark.style.left === left && dropMark.style.top === top && dropMark.style.width === w && dropMark.style.height === h) return;
+    marked = el;
+    dropMark.style.left = left; dropMark.style.top = top; dropMark.style.width = w; dropMark.style.height = h;
+    dropMark.dataset.on = "";
+  }
+
   // ------------------------------------------------------------ widths: the gap between two columns is pulled
   const key = new PluginKey("columns");
   const grip = document.createElement("div");
@@ -343,5 +360,5 @@
     },
   });
 
-  A.columns = { plugin, at, around, blank, make, add, remove, unwrap, destroy, equal, move, alike, tidy, beside, empty };
+  A.columns = { plugin, at, around, blank, make, add, remove, unwrap, destroy, equal, move, alike, tidy, beside, empty, mark, marked: () => marked };
 })();

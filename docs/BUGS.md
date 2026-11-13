@@ -55,6 +55,13 @@ app itself.
     `closest("[contenteditable='true']")` from inside the note always finds the note itself:
     check that what was found lies *inside* the block.
 
+### What is shown on the note while something is done to it
+
+31. **Nothing is written onto the editor's own elements from outside** — no class, no attribute, no
+    style on anything inside `.pm` that has no node view ignoring it. The editor reads it as a change
+    of the note: a transaction, the block drawn anew, at every move of the pointer. A mark, a line, a
+    handle is an element of its own laid over the note (`.blk-line`, `.col-drop`), or a decoration.
+
 ### The clipboard
 
 10. **HTML the editor puts on the clipboard is marked as its own** (`data-pm-slice` or
@@ -123,6 +130,7 @@ Newest first. *Guard* names the check; *no guard* means there is none yet.
 
 | What Henri saw | Why | Fixed by | Guard |
 |---|---|---|---|
+| "Performance in the document suffers, it does not feel as good any more — above all when moving blocks", worse with many svgs | a block dragged over a row of columns: the column it would go into was marked by a class on the column itself (`drop-col`, since 2026-10-08). The editor read that as a change of the note and made a transaction at every move of the pointer, the row drawn anew each time — up to 450 ms a step on his screen, where most of the note stood in columns | the mark is an element of its own over the column (`A.columns.mark`, rule 31) | `rig.sh columns` ("the editor did nothing while it was held there"); found with `dev/feel-record.sh`, which records the app as he uses it — the rig alone did not show it |
 | Moving a block such as an svg picture selected random text on the way | pressed on the picture itself (not its handle), the pull was left to the browser, which began a text selection | a pull on a block that is a thing moves the block, with the handle's drag (rule 30) | `rig.sh cut` |
 | The assistant showed the last conversation on whatever document it was opened | one conversation in hand for the whole window | a conversation for each document, a new one the first time | `rig.sh ai` |
 | Scrolling in the AI chat scrolled the note behind it | the chat's log had nothing (more) to scroll; the wheel went on to the page | wheel swallowed where nothing of the chat can scroll (rule 2) | `rig.sh ai` |

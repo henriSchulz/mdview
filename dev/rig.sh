@@ -31,6 +31,7 @@
 #   dev/rig.sh clip                  plain-text paste, a pasted picture, a large paste (the nested session's clipboard)
 #   dev/rig.sh link                  the link popover: show, edit, reference links, new link, remove (on a copy)
 #   dev/rig.sh typing FILE…          time per keystroke and per save in the active mode (on a copy)
+#   dev/rig.sh feel FILE… | DIR NOTE how the note feels: busy time and frames under the pointer, scrolled, a block dragged, the caret, typing
 #   dev/rig.sh native                the browser's own typing path: spaces, deleting, hard break (on a copy)
 #   dev/rig.sh folder                the active mode in a folder window (sidebar, other notes, back)
 #   dev/rig.sh history               a folder made a project: commits after a quiet while, for a change from outside, at closing; the device named
@@ -578,6 +579,18 @@ case "${1:-}" in
       for _ in $(seq 400); do [[ -f $R/out/$name.typing.json ]] && break; sleep 0.1; done
       pkill -f "^$APP" 2>/dev/null; sleep 0.3
       [[ -f $R/out/$name.typing.json ]] && jq -c . "$R/out/$name.typing.json" || echo "{\"file\":\"$name\",\"error\":\"no report\"}"
+    done ;;
+  feel)
+    # how the note feels: the page's busy time and its frames under the pointer, scrolled, with the caret, typed in.
+    # FILE may be a note inside a folder: `feel DIR NOTE` copies the folder and opens that note of it
+    shift
+    if [[ -d ${1:-} ]]; then rm -rf "$R/work"; mkdir -p "$R/work"; cp -r "$1" "$R/work/notes"; set -- "$R/work/notes/$2"; keep=1; else keep=; fi
+    for f in "$@"; do
+      name=$(basename "$f"); [[ $keep ]] || { rm -rf "$R/work"; mkdir -p "$R/work"; cp "$f" "$R/work/$name"; f="$R/work/$name"; }; rm -f "$R/out/$name.feel.json"
+      app 120 MDVIEW_PROBE="$D/probe-feel.js" MDVIEW_PROBE_OUT="$R/out" -- "$f"
+      for _ in $(seq 1000); do [[ -f $R/out/$name.feel.json ]] && break; sleep 0.1; done
+      pkill -f "^$APP" 2>/dev/null; sleep 0.3
+      [[ -f $R/out/$name.feel.json ]] && jq -c . "$R/out/$name.feel.json" || { echo "{\"file\":\"$name\",\"error\":\"no report\"}"; tail -5 "$R/app.log"; }
     done ;;
   native)
     name=editing.md; rm -rf "$R/work"; mkdir -p "$R/work"; cp "$D/tests/fixtures/$name" "$R/work/$name"; rm -f "$R/out"/*.native.json
