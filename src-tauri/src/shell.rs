@@ -80,6 +80,7 @@ const SCRIPTS: &[&str] = &[
     "vendor/highlight-extra.min.js",
     "vendor/katex/katex.min.js",
     "strings.js",
+    "viewer/velum-touch-menu.js",
     "viewer/base.js",
     "viewer/hand.js",
     "viewer/markdown.js",

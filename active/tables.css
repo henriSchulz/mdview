@@ -94,3 +94,13 @@
 .pm.tbl-edge :is(td, th), body[data-tbl-sizing], body[data-tbl-sizing] * { cursor: col-resize !important; }
 body[data-tbl-sizing] .pm { user-select: none; -webkit-user-select: none; }
 .pm .sizing-cols table, .pm table.has-cols { table-layout: fixed; width: 100%; }
+/* a finger's menu: Velum's touch menu (surface.touchMenu) — finger-sized rows, a band between groups, out of the
+ * finger on Velum's open spring and back into it quicker (viewer/velum-touch-menu.js sets --v-touch-origin) */
+.actmenu.touch { min-width: var(--v-touch-menu-width); border-radius: var(--v-touch-menu-radius); --menu-item-height: var(--v-touch-menu-row); font-size: var(--v-touch-menu-font); }
+.actmenu.touch .menu-item { min-height: var(--v-touch-menu-row); font-size: var(--v-touch-menu-font); }
+.actmenu.touch .menu-rule { height: var(--v-touch-menu-group-gap); margin-left: calc(-1 * var(--menu-pad)); margin-right: calc(-1 * var(--menu-pad)); background: var(--v-menu-line, color-mix(in srgb, var(--fg) 8%, transparent)); }
+.ui-menu.actmenu.touch { transform-origin: var(--v-touch-origin, var(--origin, top left)); transform: scale(var(--v-touch-menu-from-scale));
+  transition: opacity var(--v-touch-menu-close-dur) var(--ease-exit), transform var(--v-touch-menu-close-dur) var(--ease-exit), visibility 0s linear var(--v-touch-menu-close-dur); }
+.ui-menu.actmenu.touch[data-open] { transform: none;
+  transition: opacity calc(var(--v-touch-menu-open-dur) * var(--v-touch-menu-fade-share)) linear, transform var(--v-touch-menu-open-dur) var(--v-touch-menu-open), visibility 0s; }
+@media (prefers-reduced-motion: reduce) { .ui-menu.actmenu.touch, .ui-menu.actmenu.touch[data-open] { transform: none; } }

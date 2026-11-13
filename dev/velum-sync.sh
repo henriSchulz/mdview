@@ -14,4 +14,10 @@ hash=$(git -C "$velum" rev-parse --short HEAD)
   printf ' * ships with it. viewer/roles.css maps the app'"'"'s own variables onto these roles when <html> carries data-velum. */\n'
   cat "$src"
 } > "$here/velum.css"
-echo "velum.css ← velum $hash ($(wc -l < "$here/velum.css") lines)"
+# the touch menu's script (web/velum-touch-menu.js): a finger's menu grows out of the finger, the held finger
+# slides over the rows (active/menu.js uses it)
+{
+  printf '/* A copy of ~/Projects/velum/web/velum-touch-menu.js (velum %s), kept by dev/velum-sync.sh. Do not edit here. */\n' "$hash"
+  cat "$velum/web/velum-touch-menu.js"
+} > "$here/viewer/velum-touch-menu.js"
+echo "velum.css, viewer/velum-touch-menu.js ← velum $hash ($(wc -l < "$here/velum.css") lines)"

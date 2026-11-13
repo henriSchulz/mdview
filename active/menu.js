@@ -121,6 +121,11 @@
     if (find) items = find("");
     root.el.classList.toggle("steady", steady);
     root.el.classList.toggle("searched", !!find);
+    // a finger: Velum's touch menu — finger-sized rows, out of the finger on a spring (active/tables.css),
+    // and the finger that held something slides over the rows and chooses on lift (viewer/velum-touch-menu.js)
+    const touch = !typing && !!(window.VelumTouchMenu && VelumTouchMenu.finger);
+    root.el.classList.toggle("touch", touch);
+    sub.el.classList.toggle("touch", touch);
     root.el.style.height = "";
     fill(root, items, bar);
     after = closed;
@@ -130,6 +135,12 @@
     if (steady) root.el.style.height = root.el.offsetHeight + "px";
     root.el.scrollTop = 0;
     keys = root;
+    if (touch) VelumTouchMenu.open(root.el, x, y, {
+      motion: false,
+      item: ".menu-item",
+      hot: (b) => { const i = root.entries.findIndex((e) => e.el === b); setHl(root, usable(root, i) ? i : -1); },
+      choose: (b) => run(root, root.entries.findIndex((e) => e.el === b)),
+    });
   }
   function openSub(i, viaKey) {
     clearTimeout(subTimer);
