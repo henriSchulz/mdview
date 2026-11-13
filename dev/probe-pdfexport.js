@@ -1,6 +1,7 @@
 /* Development probe (dev/rig.sh pdfexport): Export as PDF… — the note on screen from the menu beside it (in the source
- * editor: what goes into the file is the reading view, as printing has it), then another note from its row in the sidebar
- * (opened first). The file is where MDVIEW_SAVE_AS says; the rig reads what is in it. */
+ * editor: what goes into the file is the reading view, as printing has it), another note from its row in the sidebar
+ * (opened first), and the note from the share window, beside its link. The file is where MDVIEW_SAVE_AS says; the rig
+ * reads what is in it. */
 (async () => {
   if (window.__probed) return; window.__probed = true;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -48,6 +49,19 @@
     const said2 = await toastSays(/^Exported/);
     ok("… chosen for a note not on screen: it is opened, and exported", MdView.core.current && MdView.core.current.path === second.path && /^Exported/.test(said2), [MdView.core.current && MdView.core.current.path, said2]);
     o.second = second.path;
+    report("two", { note: second.path });
+    await sleep(2500);
+    // 3. from the share window (the toolbar's Share…), beside the link: the window goes, the note is exported
+    document.querySelector('#toolbar [data-act="share"]').click();
+    for (let i = 0; i < 100 && !document.querySelector("#share[data-open]"); i++) await sleep(50);
+    await sleep(600);
+    report("sharewin", {}); await sleep(1500); // (the rig takes its picture)
+    const go = document.querySelector("#share .share-pdf-go");
+    ok("the share window: a PDF row with Export…, where this folder cannot be shared from too", !!go && !!go.offsetParent && go.textContent === "Export…" && go.closest(".share-row").querySelector(".share-name").textContent === "PDF", go && go.closest(".share-row").textContent);
+    go?.click();
+    ok("… chosen: the share window goes", !document.querySelector("#share[data-open]"));
+    const said3 = await toastSays(/^Exported/);
+    ok("… and the note is exported", /^Exported/.test(said3), said3);
   } catch (e) { o.error = String(e && e.stack || e); }
   report("pdfexport", o);
 })();

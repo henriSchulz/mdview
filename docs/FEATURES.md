@@ -1586,6 +1586,8 @@ browser. Only a project linked to GitHub can share; the web app shows the note.
 - **Shared Notes** (in the browser, beside the repositories): everything that is shared in your
   repositories, each with its link, whether it has a password, and how often and when it was
   last opened.
+- **PDF** (in the share window, under the link, wherever the note is — shared, or not to be shared
+  from here): **Export…** keeps the note as it prints (Printing, and a PDF, below).
 - **Download** (in the browser): the share window hands the note out as its Markdown file
   instead, and a right click on any file in the sidebar or in All Notes has Download too.
 - **A link opened** shows a ring at once while the note is fetched, not an empty window.
@@ -1599,8 +1601,8 @@ browser. Only a project linked to GitHub can share; the web app shows the note.
 
 - **Print** (`Ctrl+P`): the note as it reads — from the source editor or the active mode too —,
   without the window around it, in the system's print window.
-- **Export as PDF…** (a right click beside the note's text, or on a note in the sidebar or in All
-  Notes): the same printed note, kept as a PDF without the print window — the system's save window
+- **Export as PDF…** (in the share window, beside the link: the PDF row's **Export…**; a right click
+  beside the note's text, or on a note in the sidebar or in All Notes): the same printed note, kept as a PDF without the print window — the system's save window
   asks where, beside the note and under its name to begin with. It is what printing it into a
   file gives, page for page: the same engine, the same sheets and paper, the text as text, every
   font in the file, formulas in KaTeX's fonts. A note not on screen is opened first. "Exported …"

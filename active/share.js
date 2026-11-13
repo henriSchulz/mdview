@@ -53,16 +53,20 @@
     inner.append(line, el("p", { class: "share-hint" }, T("share.password.hint")), drop);
     fold.appendChild(inner);
     card.append(linkRow, rawRow, more, fold);
-    // … or, instead of a link: the note itself, to keep or pass on — where the host can hand a file
-    // out (a browser; on the desktop the note is a file in a folder already)
+    // … or, instead of a link: the note itself, to keep or pass on — as a PDF, as it prints (Henri, 2026-11-12: "als pdf
+    // exportieren können, wie man auch einen link teilt"; viewer/modes.js exportPdf), and where the host can hand a file out
+    // (a browser; on the desktop the note is a file in a folder already) as its Markdown
     down = el("div", { class: "share-card share-down" });
-    const downRow = el("div", { class: "share-row" });
+    const downRow = el("div", { class: "share-row" }), pdfRow = el("div", { class: "share-row share-pdf" });
     get = el("button", { class: "pf-link", type: "button" }, T("share.download"));
     const what = el("span", { class: "share-name" }, T("share.download.name"));
     downRow.append(what, el("span", { class: "share-value" }, T("share.download.what")), get);
-    down.appendChild(downRow);
-    down.hidden = !(window.MdHost && window.MdHost.download);
+    downRow.hidden = !(window.MdHost && window.MdHost.download);
     get.onclick = () => { post("download", { path }); };
+    const pdf = el("button", { class: "pf-link share-pdf-go", type: "button" }, T("share.pdf"));
+    pdfRow.append(el("span", { class: "share-name" }, T("share.pdf.name")), el("span", { class: "share-value" }, T("share.pdf.what")), pdf);
+    pdf.onclick = () => { const of = path; close(); window.MdPage.exportPdf(of); }; // (the window goes first: what prints is the note alone)
+    down.append(downRow, pdfRow);
     const foot = el("div", { class: "share-foot" });
     stop = el("button", { class: "pf-link danger", type: "button" }, T("share.stop"));
     go = el("button", { class: "btn primary", type: "button" }, T("share.start"));

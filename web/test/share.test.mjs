@@ -364,6 +364,17 @@ test("shared from the app: the window makes the link, sets and takes away a pass
   await until(() => Object.keys(listed()).length === 0, "the share taken out");
   assert.deepEqual(await marked(), [[], false]);
   assert.equal((await fetch(link)).status, 404);
+
+  // beside the link, the note as a PDF (Henri, 2026-11-12): in a browser its print window, the share window shut before
+  await page.waitForFunction(() => !document.querySelector("#share .share-box").hasAttribute("aria-busy"), null, { timeout: 8000 });
+  const rows = await page.evaluate(() => [...document.querySelectorAll("#share .share-down .share-row")].filter((r) => !r.hidden && r.offsetParent).map((r) => [...r.children].map((c) => c.textContent)));
+  assert.deepEqual(rows, [["Download", "The note, as a Markdown file", "Download"], ["PDF", "The note, as it prints", "Export…"]]);
+  await page.waitForTimeout(600); // (settled, for the picture)
+  await page.screenshot({ path: join(web, ".next", "share-window-pdf.png") });
+  await page.evaluate(() => { window.__printed = []; window.print = () => window.__printed.push(!!document.querySelector("#share[data-open]")); });
+  await page.click("#share .share-pdf-go");
+  await page.waitForFunction(() => window.__printed.length > 0, null, { timeout: 8000 });
+  assert.deepEqual(await page.evaluate(() => window.__printed), [false]); // (printed once)
   assert.deepEqual(problems.filter((p) => !/Content Security Policy|Refused to (execute|load)|Failed to load resource/i.test(p)), []);
 });
 
