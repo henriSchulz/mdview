@@ -80,4 +80,27 @@ final class ClosingTests: ShellTest {
         w.close()
         XCTAssertTrue(wait(3) { !w.window.isVisible }, "the window did not go")
     }
+
+    /// ⌘Q pressed in the page (2026-12-02): the page took it as its Ctrl+Q — "close" — so the window went and the app
+    /// stayed, its icon in the Dock. A key the page leaves alone goes on to the menu bar, whose Quit it is.
+    func testCmdQInThePageIsTheMenus() {
+        final class Quit: NSObject { var asked = 0; @objc func quit(_ s: Any?) { asked += 1 } }
+        let quit = Quit(), was = NSApp.mainMenu
+        let bar = NSMenu(), top = NSMenuItem(title: "", action: nil, keyEquivalent: ""), menu = NSMenu()
+        let item = menu.addItem(withTitle: "Quit", action: #selector(Quit.quit(_:)), keyEquivalent: "q")
+        item.target = quit
+        top.submenu = menu
+        bar.addItem(top)
+        NSApp.mainMenu = bar // (never the app's own: its Quit would end the tests)
+        defer { NSApp.mainMenu = was }
+        let w = open(write("Note.md", "# Note\n"))
+        w.window.makeFirstResponder(w.web)
+        let key = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: ProcessInfo.processInfo.systemUptime,
+                                   windowNumber: w.window.windowNumber, context: nil, characters: "q", charactersIgnoringModifiers: "q", isARepeat: false, keyCode: 12)!
+        // (as AppKit does for the key window, which a window of the tests never is: its views first, then the menu bar)
+        if !w.window.performKeyEquivalent(with: key) { _ = bar.performKeyEquivalent(with: key) }
+        XCTAssertTrue(wait(3) { quit.asked > 0 || !w.window.isVisible }, "the key went nowhere")
+        XCTAssertEqual(quit.asked, 1, "the menu's Quit was not asked")
+        XCTAssertTrue(w.window.isVisible, "the page closed its window instead")
+    }
 }

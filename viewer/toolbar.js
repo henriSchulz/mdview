@@ -301,7 +301,8 @@
         s: () => { if (P.mode !== "read") { flushSave(); toast(T("Saved")); } post("history-now"); },
         n: () => { if (P.folder) openNewNote(); },
         ",": openSettings,
-        p: printDoc, w: () => post("close"), q: () => post("close"), // (Ctrl+W in a window with tabs: the tab, see there)
+        p: printDoc, w: () => post("close"), // (Ctrl+W in a window with tabs: the tab, see there)
+        q: e.metaKey ? null : () => post("close"), // (⌘Q is the Mac's: left alone it goes on to the menu bar, which quits the app)
         g: () => focusHit(P.hitIdx + 1),
       };
       if (map[k]) { e.preventDefault(); map[k](); }

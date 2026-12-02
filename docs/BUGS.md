@@ -708,6 +708,10 @@ app itself. Where what is in the code: [`MAP.md`](MAP.md).
      mal"): a host may show them in a window of its own (`MdHost.settings`). The editor's own Mod-, opened the page's
      dialog while the page's key opened that window — both at once. No second binding and no `A.prefs.open()` from a menu
      or a key. Check: `SettingsTests.testTheKeyWhileWritingOpensOneWindowOnly`.
+133. **A ⌘ key that is the Mac's is left alone by the page** (2026-12-02, Henri: "warum beendet sich mdview nicht wenn ich
+    cmd + q drücke"). WebKit gives the page a ⌘ key before the menu bar has it. The page took ⌘Q as its Ctrl+Q, "close": the
+    window went, the app stayed for its 15 minutes. Check: `WindowTests.testCmdQInThePageIsTheMenus`, which gives the key to
+    the window first, then to the menu bar — `NSApp.sendEvent` in a window that is not the key one goes past the page.
 56. **In the browser the page comes first, and a file the repository has is never sent again.**
     What is done to a file — moved, renamed, copied, hidden, deleted — changes the host's own
     tree and is told to the page at once (`noteRenamed`, `setFolder`); the commit follows
