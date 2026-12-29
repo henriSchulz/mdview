@@ -131,6 +131,8 @@
   function linkResolved(target, info) {
     asked.delete(target); // (answered: what misses it later — after an undo, a paste — asks again)
     if (!P.current || !P.current.links) return;
+    // (a note that came without its text has none to give: said so, and not asked again)
+    if (info && info.kind === "md" && info.text === undefined) info = { ...info, text: null };
     P.current.links[target] = info;
     if (!info) { missedNow().add(target); return; }
     missed.delete(target);
@@ -141,17 +143,23 @@
     for (const a of document.querySelectorAll("a.wikilink.unresolved[data-wiki]")) { // (a link, not an embed: found after all)
       if (a.dataset.wiki === target) a.classList.remove("unresolved");
     }
+    // a link as a block that waited for the note's text: drawn anew
+    for (const row of document.querySelectorAll("#content .link-row[data-want][data-wiki]")) {
+      if (row.dataset.wiki !== target || info.text == null) continue;
+      const name = row.querySelector(".page-row-name").textContent;
+      row.outerHTML = md.render(`[[${target}|${name}]] <!-- link ${[row.dataset.want, row.dataset.color].filter(Boolean).join(" ")} -->`, { links: P.current.links, depth: 0 });
+    }
     // the active mode keeps the HTML of what it shows: there too
     const pm = window.MdActive && MdActive.view && MdActive.view.pm;
     if (pm) {
       let tr = null;
       pm.state.doc.descendants((node, pos) => {
-        if (typeof node.attrs.html !== "string" || !/embed-missing|unresolved/.test(node.attrs.html)) return;
+        if (typeof node.attrs.html !== "string" || !/embed-missing|unresolved|data-want/.test(node.attrs.html)) return;
         if (node.type.name === "iatom" && node.attrs.raw === `![[${target}]]`) {
           tr = (tr || pm.state.tr).setNodeMarkup(pos, null, { ...node.attrs, html });
         } else if (node.type.name === "iatom" && node.attrs.kind === "wikilink" && /^\[\[([^|\]]*)/.exec(node.attrs.raw)?.[1].trim() === target) {
           tr = (tr || pm.state.tr).setNodeMarkup(pos, null, { ...node.attrs, html: md.renderInline(node.attrs.raw, { links: P.current.links, depth: 0 }) });
-        } else if (node.type.name === "island" && String(node.attrs.raw || "").includes(`![[${target}`)) {
+        } else if (node.type.name === "island" && (String(node.attrs.raw || "").includes(`![[${target}`) || [`[[${target}]]`, `[[${target}|`].some((s) => String(node.attrs.raw || "").startsWith(s)))) {
           // a block that is the embed (a picture alone in its paragraph, a PDF's page, a file as code): drawn anew, whole —
           // it stayed "⤷ name" for good: a picture shown as a file and undone, or cut and pasted, was not there
           const again = MdActive.islands.blocksOf(node.attrs.raw, MdActive.view.store).find((n) => n.type.name === "island");

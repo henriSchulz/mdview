@@ -14,7 +14,7 @@ export type Said = { content: { type: "text"; text: string }[]; isError?: boolea
 
 const SKIP = new Set(["node_modules", "__pycache__", "target", "venv", ".venv", "dist", "build"]); // (as the desktop's scan: scan.rs SKIP_DIRS)
 const HIDDEN = ".mdview/hidden.json"; // what the user put out of sight (hidden.rs)
-const LISTED = 2000, SEARCHED = 3000, HITS = 60, READ = 400_000; // files listed, notes searched, hits shown, characters read at most
+const LISTED = 2000, SEARCHED = 3000, HITS = 60, READ = 400_000, PLAIN = 2_000_000; // files listed, notes searched, hits shown, characters read at most; bytes of another text file at most
 
 const text = (s: string): Said => ({ content: [{ type: "text", text: s }] });
 
@@ -29,7 +29,7 @@ export const TOOLS: Tool[] = [
   { name: "notes_guide", title: "How to write a note", description: "How a note is written for Markdown Notes: its rules, and what the app renders — callouts, definition lists, tables, KaTeX, figures as svg, wikilinks, properties, PDF regions — and how short and exact it is. Read it once before the first write_note or edit_note of a conversation.", inputSchema: { type: "object", properties: {} }, annotations: { readOnlyHint: true } },
   { name: "list_repositories", title: "List notebooks", description: "The user's spaces (notebooks): the GitHub repositories the Markdown Notes app was given that hold its .mdview folder. Every other tool takes one of them.", inputSchema: { type: "object", properties: {} }, annotations: { readOnlyHint: true } },
   { name: "list_files", title: "List files", description: "The notes (Markdown), whiteboards and PDFs in a repository, or in one folder of it, with their sizes. Files the user hid in the app are left out.", inputSchema: { type: "object", properties: { repo: REPO, folder: { type: "string", description: "Only what is in this folder (and below)." }, all: { type: "boolean", description: "Every file, not only notes, whiteboards and PDFs." } }, required: ["repo"] }, annotations: { readOnlyHint: true } },
-  { name: "read_file", title: "Read a file", description: "A note's Markdown as it is; a whiteboard as the text on it (sticky notes, text, tables, links, with where they stand); a PDF's text, page by page.", inputSchema: { type: "object", properties: { repo: REPO, path: PATH, pages: { type: "string", description: 'A PDF only: which pages, as "3" or "2-5". All when left out.' } }, required: ["repo", "path"] }, annotations: { readOnlyHint: true } },
+  { name: "read_file", title: "Read a file", description: "A note's Markdown as it is; a whiteboard as the text on it (sticky notes, text, tables, links, with where they stand); a PDF's text, page by page; any other text file (source code, a list, a log; UTF-8, at most 2 MB) as it is. offset and limit take a part of a long one by its lines.", inputSchema: { type: "object", properties: { repo: REPO, path: PATH, pages: { type: "string", description: 'A PDF only: which pages, as "3" or "2-5". All when left out.' }, offset: { type: "integer", description: "A text only (not a PDF): the first line to give, from 1." }, limit: { type: "integer", description: "A text only: how many lines at most." } }, required: ["repo", "path"] }, annotations: { readOnlyHint: true } },
   { name: "search_notes", title: "Search notes", description: "The lines of the notes (and of the text on whiteboards) that hold a text, case not minded; also notes whose name holds it.", inputSchema: { type: "object", properties: { repo: REPO, query: { type: "string" }, folder: { type: "string", description: "Only in this folder (and below)." } }, required: ["repo", "query"] }, annotations: { readOnlyHint: true } },
   { name: "write_note", title: "Write a note", description: "A note written whole: made where there is none, replaced where there is one (only with replace: true). One commit. " + RULES, inputSchema: { type: "object", properties: { repo: REPO, path: { type: "string", description: "The note's path, ending in .md." }, content: { type: "string", description: "The whole note, in Markdown." }, replace: { type: "boolean", description: "Replace a note that is there already." } }, required: ["repo", "path", "content"] }, annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true } },
   { name: "edit_note", title: "Change a note", description: "A part of a note replaced: old_text must stand in it exactly once (give more of what is around it if not). One commit. " + RULES, inputSchema: { type: "object", properties: { repo: REPO, path: PATH, old_text: { type: "string" }, new_text: { type: "string" } }, required: ["repo", "path", "old_text", "new_text"] }, annotations: { readOnlyHint: false, destructiveHint: true } },
@@ -79,6 +79,28 @@ function pagesOf(spec: unknown, total: number): number[] {
   return Array.from({ length: b - a + 1 }, (_, i) => a + i);
 }
 
+/** Another file's text, where it is one: UTF-8 without a NUL. */
+async function plainOf(access: string, owner: string, repo: string, e: Entry): Promise<string> {
+  if (e.size > PLAIN) no(`${e.path} is too large to read here (${e.size} B, at most ${PLAIN}).`);
+  const res = await raw(access, owner, repo, e.path);
+  if (!res.ok) no(`GitHub: ${res.status} for ${e.path}`);
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (!bytes.includes(0)) try { return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes); } catch { /* (no text) */ }
+  return no(`${e.path} is no text file (a picture, an archive, another binary): it cannot be read here.`);
+}
+
+/** The lines asked for (offset from 1, limit), with a word on which they are; all of it when neither is said. */
+function linesOf(s: string, offset: unknown, limit: unknown): string {
+  if (offset === undefined && limit === undefined) return s;
+  const whole = (v: unknown) => Number.isInteger(v) && (v as number) > 0;
+  if ((offset !== undefined && !whole(offset)) || (limit !== undefined && !whole(limit))) no("offset and limit: whole numbers from 1.");
+  const lines = s.split("\n");
+  if (s.endsWith("\n")) lines.pop();
+  const from = Number(offset || 1), to = limit === undefined ? lines.length : Math.min(lines.length, from - 1 + Number(limit));
+  if (from > lines.length) no(`The file has ${lines.length} lines.`);
+  return `[lines ${from}-${to} of ${lines.length}]\n${lines.slice(from - 1, to).join("\n")}`;
+}
+
 const cut = (s: string) => (s.length > READ ? `${s.slice(0, READ)}\n\n[… cut off: ${s.length - READ} more characters]` : s);
 
 export async function call(access: string, name: string, a: Record<string, unknown>, origin: string): Promise<Said> {
@@ -118,9 +140,8 @@ export async function call(access: string, name: string, a: Record<string, unkno
         const want = pagesOf(a.pages, pdf.numPages), { text: pages } = await extractText(pdf, { mergePages: false });
         return text(cut(`${e.path}: ${pdf.numPages} pages.\n\n${want.map((n) => `--- page ${n} ---\n${(pages[n - 1] || "").trim() || "(no text on this page: a picture, or a scan)"}`).join("\n\n")}`));
       }
-      if (kindOf(e.path) === "file") no(`${e.path} is no note, whiteboard or PDF.`);
-      const body = await textOf(access, owner, repo, e);
-      return text(cut(BOARD.test(e.path) ? boardText(body) ?? "This file is no whiteboard the app can read." : body));
+      const body = kindOf(e.path) === "file" ? await plainOf(access, owner, repo, e) : await textOf(access, owner, repo, e);
+      return text(cut(linesOf(BOARD.test(e.path) ? boardText(body) ?? "This file is no whiteboard the app can read." : body, a.offset, a.limit)));
     }
     if (name === "search_notes") {
       const q = typeof a.query === "string" ? a.query.trim().toLowerCase() : "";

@@ -80,7 +80,7 @@
    * its text begins), preview (the sheet large, the name under it) and widget (a tile with its
    * tasks, the pages in it, or its text). A link to another note is a row or a card. */
   const CALLOUT_STYLES = ["tip", "label", "card"]; // (beside the box, which needs no name)
-  const PAGE_STYLES = ["row", "card", "sheet", "preview", "widget"], LINK_STYLES = ["row", "card"];
+  const PAGE_STYLES = ["row", "card", "sheet", "preview", "widget"], LINK_STYLES = PAGE_STYLES; // (a link to a note as a block has the same looks)
   const PAGE_OPEN = /^ {0,3}<!--\s*page(?:\s+([a-z]+(?:\s+[a-z]+)?))?\s*:\s*(.*?)\s*-->\s*$/, PAGE_CLOSE = /^ {0,3}<!--\s*\/page\s*-->\s*$/, PAGE_ROW = /^ {0,3}<!--\s*page(?:\s+([a-z]+(?:\s+[a-z]+)?))?\s*:\s*(.*?)\s*#([a-z]\d+)\s*-->\s*$/;
   const pageLook = (words) => { const [a, b] = String(words || "").split(/\s+/), style = PAGE_STYLES.includes(a) ? a : "row", color = [a, b].find((x) => DECO_COLORS.includes(x)) || ""; return { style, color }; };
   const pageWords = (look) => [look.style === "row" ? "" : look.style, look.color].filter(Boolean).join(" ");
@@ -563,7 +563,7 @@
   // what the page's other files use of this one
   Object.assign(P, { stripFrontmatter, stripComments, CALLOUT_STYLES, PAGE_STYLES, LINK_STYLES, PAGE_ROW,
     pageLook, pageMark, parsePages, pageLines, pagesText, pageView, pagePut, pageCopy, pageAdopt, pageFileLine, viewOf, viewPut,
-    pageStep, pageAppend, pageOpen, pagebar, pageBar, pageName, toggleProp, setProp, BACKGROUNDS, docLook,
+    pageStep, pageAppend, pageRowInner, pageOpen, pagebar, pageBar, pageName, toggleProp, setProp, BACKGROUNDS, docLook,
     docFacts, pageFacts, renderProps });
   // … and what changes while the page runs (set from elsewhere where a second function is given)
   P.live({

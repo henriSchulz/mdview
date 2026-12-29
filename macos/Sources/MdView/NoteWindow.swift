@@ -283,7 +283,11 @@ final class NoteWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNa
         var texts = [text]
         let rx = Lib.rx(#"!?\[\[([^\[\]\n]+?)\]\]"#)
         let limit = 200_000
+        let tileRx = Lib.rx(#"\[\[([^\[\]\n]+?)\]\][ \t]*<!--\s*link\s+(?:sheet|preview|widget)\b"#)
         while let chunk = texts.popLast() {
+            // links as blocks that show what is in the note (a sheet, a preview, a widget): they need its text
+            let tiles = Set(tileRx.matches(in: chunk, range: NSRange(chunk.startIndex..., in: chunk)).compactMap { m in
+                Range(m.range(at: 1), in: chunk).map { chunk[$0].components(separatedBy: "|")[0].trimmingCharacters(in: .whitespaces) } })
             for m in rx.matches(in: chunk, range: NSRange(chunk.startIndex..., in: chunk)) {
                 guard let rg = Range(m.range(at: 1), in: chunk), let whole = Range(m.range, in: chunk) else { continue }
                 let target = chunk[rg].components(separatedBy: "|")[0].trimmingCharacters(in: .whitespaces)
@@ -296,6 +300,8 @@ final class NoteWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNa
                     if let t = Lib.read(p, limit: limit) { info["text"] = t; texts.append(t) }
                 } else if kind == "file" && embed, let t = embeddedText(p, limit: limit) {
                     kind = "text"; info["kind"] = kind; info["text"] = t
+                } else if kind == "md" && tiles.contains(target) {
+                    if let t = Lib.read(p, limit: limit) { info["text"] = t }
                 }
                 out[target] = info
             }
@@ -516,7 +522,9 @@ final class NoteWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNa
             let target = str("target")
             var info: Any = NSNull()
             if !target.isEmpty, let p = resolver?.resolve(target) {
-                info = ["path": p, "url": Page.fileURL(p), "kind": Lib.kind(p)]
+                var found: [String: Any] = ["path": p, "url": Page.fileURL(p), "kind": Lib.kind(p)]
+                if Lib.kind(p) == "md", let t = Lib.read(p, limit: 200_000) { found["text"] = t }
+                info = found
             }
             js("MdView.linkResolved", [target, info])
         case "painted": break

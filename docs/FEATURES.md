@@ -359,8 +359,8 @@ page as it is; a page has no date of its own, so none is shown.
 ### A link to a note as a block
 
 A link to another note stands in the text, or — a block of its own — looks as a page's line does:
-a row or a card (not a sheet, a preview or a widget: what is in another note is not at hand),
-in one of the theme's colours. Right click on the link › Style. A link in the
+a row, a card, a sheet, a preview or a widget, drawn from the linked note's text, in one of the
+theme's colours. (A shared note hands out no other note's text: there the last three are cards.) Right click on the link › Style. A link in the
 text that is made a row or a card goes out of the text and stands under the block it stood in;
 In Text puts it back as a line of its own. In the file the look is a comment behind the link, so
 any other Markdown program shows the link:
@@ -1598,7 +1598,7 @@ Claude Code: `claude mcp add --transport http mdview <address>/mcp`.
   PDFs in one (`list_files`, without what was hidden in the app); read a note as its Markdown, a
   whiteboard as the text on it (sticky notes, text, shapes, tables, links, files, pictures, with
   where they stand; strokes of ink only counted) and a PDF as its text, page by page
-  (`read_file`); search the lines of notes and whiteboards and the names of notes
+  (`read_file` — which also gives any other text file as it is, whole or by its lines); search the lines of notes and whiteboards and the names of notes
   (`search_notes`); write a note whole (`write_note` — one there already only with
   `replace: true`), change a part of one (`edit_note`: the text replaced must stand in it once),
   and move or rename a file or a folder (`move_note` — never onto what is there; shared links,

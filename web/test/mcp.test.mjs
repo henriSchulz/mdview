@@ -166,6 +166,12 @@ test("signed in, a client lists, reads, searches and writes the notes", async ()
   assert.match(second, /Lebesgue/);
   assert.doesNotMatch(second, /Riemann/);
   assert.ok((await tool(t, "read_file", { repo: "octo/notes", path: "../etc/passwd" })).error);
+  // another text file as it is, whole or by its lines; a binary one is refused (#68)
+  gh.repo.files.set("assets/a.sv", Buffer.from("module a;\n  logic x;\nendmodule\n"));
+  gh.repo.files.set("assets/b.bin", Buffer.from([0, 1, 2, 255]));
+  assert.equal((await tool(t, "read_file", { repo: "octo/notes", path: "assets/a.sv" })).text, "module a;\n  logic x;\nendmodule\n");
+  assert.equal((await tool(t, "read_file", { repo: "octo/notes", path: "assets/a.sv", offset: 2, limit: 1 })).text, "[lines 2-2 of 3]\n  logic x;");
+  assert.ok((await tool(t, "read_file", { repo: "octo/notes", path: "assets/b.bin" })).error);
 
   const found = (await tool(t, "search_notes", { repo: "octo/notes", query: "cauchy" })).text;
   assert.match(found, /Uni\/Analysis\.md:4: Cauchy sequences\./);

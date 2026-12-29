@@ -2,6 +2,7 @@
 //! active/*.js; the web app's list of the same messages: web/host/contract.ts.)
 
 use super::*;
+use crate::scan::read_text;
 
 impl Win {
     pub(super) fn on_message(&mut self, app: &mut App, msg: &Value) {
@@ -111,7 +112,15 @@ impl Win {
                 let found = if target.is_empty() { None } else { self.resolver.as_mut().and_then(|r| r.resolve(target)) };
                 let info = found.map_or(Value::Null, |p| match embedded_text(&p).filter(|_| file_kind(&p) == "file") {
                     Some(text) => json!({ "path": s(&p), "url": file_url(&p), "kind": "text", "text": text }),
-                    None => json!({ "path": s(&p), "url": file_url(&p), "kind": file_kind(&p) }),
+                    None => {
+                        let mut info = json!({ "path": s(&p), "url": file_url(&p), "kind": file_kind(&p) });
+                        if file_kind(&p) == "md" {
+                            if let Ok(text) = read_text(&p, Some(EMBED_LIMIT)) {
+                                info["text"] = json!(text);
+                            }
+                        }
+                        info
+                    }
                 });
                 self.js("MdView.linkResolved", &[json!(target), info]);
             }

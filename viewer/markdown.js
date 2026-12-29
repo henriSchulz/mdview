@@ -387,9 +387,20 @@
     }
   });
   md.renderer.rules.link_row = (t, i, _o, env) => {
-    const { target, alias, look: words } = t[i].meta, look = P.pageLook(words), ok = target.startsWith("#") || (env.links && env.links[target]);
-    if (!P.LINK_STYLES.includes(look.style)) look.style = "card"; // (what is in another note is not at hand here: no sheet, no widget)
-    return `<div class="page-row link-row${ok ? "" : " unresolved"}" data-style="${look.style}"${look.color ? ` data-color="${look.color}" style="--pc: var(--c-${look.color})"` : ""} data-wiki="${esc(target)}" role="link" tabindex="0"><span class="page-row-icon">${ICON.note}</span><span class="page-row-name">${esc(alias || wikiLabel(target))}</span><span class="page-row-go">${ICON.chevron}</span></div>\n`;
+    const { target, alias, look: words } = t[i].meta, look = P.pageLook(words), info = env.links && env.links[target], ok = target.startsWith("#") || info;
+    const name = esc(alias || wikiLabel(target)), tile = look.style !== "row" && look.style !== "card";
+    // a sheet, a preview, a widget show what is in the other note: drawn from its text. Not at hand (yet, or never:
+    // a shared note hands out no other note's text) — a card until it is, and the application is asked once
+    const text = tile && info && info.kind === "md" && typeof info.text === "string" ? info.text : null;
+    if (tile && info && info.kind === "md" && info.text === undefined) askWhere(env, target);
+    const style = tile && text == null ? "card" : look.style;
+    const head = `<div class="page-row link-row${ok ? "" : " unresolved"}" data-style="${style}"${look.color ? ` data-color="${look.color}" style="--pc: var(--c-${look.color})"` : ""}${style === look.style ? "" : ` data-want="${look.style}"`} data-wiki="${esc(target)}" role="link" tabindex="0">`;
+    if (text != null) {
+      const sub = target.includes("#") ? target.slice(target.indexOf("#") + 1) : "";
+      const page = P.parsePages(P.stripComments(sectionOf(P.stripFrontmatter(text).body, sub)));
+      return head + P.pageRowInner(look, name, page) + (style === "sheet" ? "</div>\n" : "</div>"); // (tiles stand side by side)
+    }
+    return `${head}<span class="page-row-icon">${ICON.note}</span><span class="page-row-name">${name}</span><span class="page-row-go">${ICON.chevron}</span></div>\n`;
   };
 
   // --- task lists (clickable, written back to the file)

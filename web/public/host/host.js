@@ -310,7 +310,8 @@
   async function buildLinks(text, noteDir) {
     const links = {}, r = C.resolver(BASE, paths(), noteDir), queue = [text];
     while (queue.length) {
-      for (const { target, embed } of C.wikiTargets(queue.pop())) {
+      const named = C.wikiTargets(queue.pop()), tiles = new Set(named.filter((n) => n.tile).map((n) => n.target));
+      for (const { target, embed } of named) {
         if (target in links || target.startsWith("#")) continue;
         const p = r.resolve(target);
         if (!p) { links[target] = null; continue; }
@@ -320,6 +321,9 @@
         } else if (info.kind === "file" && embed) { // (a file of text, shown in the note as the code it is)
           const text = await fileText(p);
           if (text != null) Object.assign(info, { kind: "text", text });
+        }
+        else if (info.kind === "md" && tiles.has(target)) { // (a sheet, a preview, a widget of it: its text, no further)
+          try { info.text = (await textOf(p)).slice(0, EMBED_LIMIT); } catch { /* (a card then) */ }
         }
         links[target] = info;
       }
@@ -1037,8 +1041,12 @@
     back() { const now = tabs.go(true); if (now) { onScreen = null; if (isDir(now.show)) showNothing(); else openPath(now.show, null, false); } },
     forward() { const now = tabs.go(false); if (now) { onScreen = null; if (isDir(now.show)) showNothing(); else openPath(now.show, null, false); } },
     async resolve({ target }) {
-      const p = target ? C.resolver(BASE, paths(), noteDir()).resolve(target) : null, text = p && C.kindOf(p) === "file" ? await fileText(p) : null;
-      tell("linkResolved", target, p ? (text != null ? { path: p, url: fileUrl(p), kind: "text", text } : { path: p, url: fileUrl(p), kind: C.kindOf(p) }) : null);
+      const p = target ? C.resolver(BASE, paths(), noteDir()).resolve(target) : null;
+      if (!p) return tell("linkResolved", target, null);
+      const info = { path: p, url: fileUrl(p), kind: C.kindOf(p) };
+      if (info.kind === "md") { try { info.text = (await textOf(p)).slice(0, EMBED_LIMIT); } catch { /* (without it) */ } }
+      else if (info.kind === "file") { const text = await fileText(p); if (text != null) Object.assign(info, { kind: "text", text }); }
+      tell("linkResolved", target, info);
     },
     reload() { if (onScreen) render(onScreen, { keepScroll: true }); },
     async previews({ paths: wanted }) {

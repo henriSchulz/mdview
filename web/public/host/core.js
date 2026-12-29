@@ -165,10 +165,11 @@
     return { vault, resolve };
   }
 
-  /* The wikilink targets a text names: [[target]], [[target|shown]], ![[embedded]] → [{ target, embed }]. */
+  /* The wikilink targets a text names: [[target]], [[target|shown]], ![[embedded]] → [{ target, embed }] — and
+   * `tile` for a link as a block that shows what is in the note (<!-- link sheet | preview | widget -->). */
   function wikiTargets(text) {
     const out = [];
-    for (const m of text.matchAll(/!?\[\[([^\[\]\n]+?)\]\]/g)) out.push({ target: m[1].split("|")[0].trim(), embed: m[0].startsWith("!") });
+    for (const m of text.matchAll(/!?\[\[([^\[\]\n]+?)\]\]([ \t]*<!--\s*link\s+(?:sheet|preview|widget)\b)?/g)) out.push({ target: m[1].split("|")[0].trim(), embed: m[0].startsWith("!"), ...(m[2] && { tile: true }) });
     return out;
   }
 
