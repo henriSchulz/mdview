@@ -62,10 +62,13 @@
   function syncNow() {
     flush(false);
     post("sync-now");
+    if (!window.MdWeb) post("reload"); // (the browser's host draws the note anew itself, once what is there is fetched)
     for (const b of document.querySelectorAll(".tab-sync, .ip-sync")) { b.classList.remove("turning"); void b.offsetWidth; b.classList.add("turning"); } // (it turns once: asked for)
     toast(T("Syncing…"));
   }
   P.syncNow = syncNow;
+  // the note's menu: what is shown, fetched and drawn anew (without another side to fetch from: drawn anew)
+  P.reload = () => { if (document.body.hasAttribute("data-linked")) syncNow(); else { flush(false); post("reload"); } };
   for (const root of [toolbar, findBar, sbHead, tabbar]) {
     root.addEventListener("click", (e) => {
       const b = e.target.closest("[data-act]");

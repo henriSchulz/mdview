@@ -1330,7 +1330,9 @@ Without a link, and without GitHub, everything above works as it does.
 - **Sync Now**: the two arrows in the tabs' strip, beside All Notes — in sight over a note and over
   All Notes, the sidebar open or shut; on an iPad beside the button of four parts (there while the
   folder is linked; in the browser always). What waits is kept, and the two sides are brought in line at once — not after
-  the quiet while, or the next look a minute later.
+  the quiet while, or the next look a minute later. The note shown is drawn anew with it, changed or
+  not — what it shows of other notes is current then. The same is **Reload** in the note's menu (right
+  click beside the text, or in the text while writing).
 - **Signing in**: Settings › History › GitHub › Sign In…. The app shows a code; Copy Code and
   Open GitHub puts it on the clipboard and opens the page where it is confirmed. No password is
   typed into the app. The sign-in is kept in the system's keyring and taken up again at the next

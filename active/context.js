@@ -207,6 +207,7 @@
       item("menu.paste", () => { view.focus(); post("pasteclip"); }, { key: "Ctrl+V" }),
       item("menu.pastePlain", () => { view.focus(); post("pastetext"); }, { key: "Ctrl+Shift+V" }),
       item("menu.selectAll", () => A.blocks.selectAll(view)), // (the note's blocks, as wholes)
+      item("menu.reload", () => window.MdPage.reload(), { key: "Ctrl+R" }),
       null,
     ];
     if (link) items.push(item("menu.openLink", () => follow(link.mark.attrs.href)));

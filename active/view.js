@@ -212,12 +212,28 @@
     },
   };
 
+  // the blocks that show something of another note, drawn anew: the text stays, and with it the undo history
+  function drawLinked() {
+    let tr = null;
+    view.state.doc.descendants((node, pos) => {
+      if (node.type.name !== "island" || !String(node.attrs.raw || "").includes("[[")) return;
+      const again = A.islands.blocksOf(node.attrs.raw, open.store).find((n) => n.type.name === "island");
+      if (again && again.attrs.html !== node.attrs.html) tr = (tr || view.state.tr).setNodeMarkup(pos, null, { ...node.attrs, html: again.attrs.html });
+    });
+    if (tr) view.dispatch(tr.setMeta("addToHistory", false).setMeta("allowLoss", true));
+  }
+
   /* p: the payload the reading view draws (text, raw, links, vault, readonly).
    * The same text as last time keeps the editor as it is: undo history, caret. */
   function show(p) {
     const fresh = !(open && shown.text === p.text && shown.p.path === p.path && !!shown.p.vault === !!p.vault);
-    if (!fresh) open.store.env.links = p.links || {}; // what new wikilinks resolve against
+    let linked = false; // the text is the same, but what its links lead to is not: a note embedded, or shown in a tile, was changed
+    if (!fresh) {
+      linked = !!view && JSON.stringify(open.store.env.links) !== JSON.stringify(p.links || {});
+      open.store.env.links = p.links || {}; // what new wikilinks resolve against
+    }
     shown = { p, text: p.text };
+    if (linked) drawLinked();
     if (fresh) {
       open = A.document.open(p);
       // the caret starts in text; an island at the top would otherwise show up selected

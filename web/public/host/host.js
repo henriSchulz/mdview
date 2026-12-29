@@ -1513,6 +1513,8 @@
       if (busy) await busy;
       if (unsaved()) await commit();
       await refresh();
+      // and the note shown is drawn anew, changed or not: what it shows of other notes may have (#69)
+      if (onScreen && exists(onScreen)) await render(onScreen, { keepScroll: true });
       toast(conflicts.length ? "Changed here and elsewhere: resolve from the clock in the sidebar" : "Up to date");
     },
     "history-enable"() {
