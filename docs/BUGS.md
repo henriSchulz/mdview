@@ -905,6 +905,9 @@ app itself. Where what is in the code: [`MAP.md`](MAP.md).
     sidebar from the left edge, viewer/drawer.js) stop the touch in the capture phase before it reaches the note (73).
     `rig.sh touchmode`.
 
+132. **A movement starts once what it moves is painted** (#72, Henri: opening a note in the tablet layout lagged). The
+    first frame after a note is drawn takes long; an animation begun before it came into sight 50 ms along or more — a jump.
+    It is made paused and played two frames on (viewer/tablet.js, painted; `web/test/tablet.test.mjs`).
 115. **The edit menu under a held finger is the application's own, and only over text that can be edited** (Henri,
     2026-11-09: "the touch edit menu often opens in places where it shouldn't; it should only open in text fields").
     The desktop's edit menu (Velum's henri.keyboard-v3) asked only whether some field had the focus — in mdview the note
