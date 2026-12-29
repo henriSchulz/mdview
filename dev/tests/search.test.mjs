@@ -196,17 +196,25 @@ test("AI (#71): the blocks are chosen by their words, and Enter lists those the 
   input.dispatchEvent(new w.Event("input", { bubbles: true }));
   await sleep(150);
   assert.ok(!posted.some((m) => m.type === "ai-ask"), "typing asks no model");
-  assert.ok(rows(box).some((r) => /npm run dev/.test(r)), "the command beside the words is a candidate: " + rows(box).join("|"));
+  assert.ok([...box.querySelectorAll(".sr-card .sr-block")].some((x) => /npm run dev/.test(x.textContent)), "the command beside the words is a candidate");
   key(w, input, "Enter");
   const asked = () => posted.filter((m) => m.type === "ai-ask").pop();
   assert.equal(asked().channel, "find");
   w.MdView.aiDone(asked().id, 'Sure: ["npm"]', null);
   await sleep(30);
   const number = Number(/\[(\d+)\][^\[]*>> npm run dev/.exec(asked().prompt)[1]);
-  w.MdView.aiDone(asked().id, `[${number}, 99]`, null);
+  w.MdView.aiDone(asked().id, JSON.stringify({ passages: [number, 99], answer: `Run \`npm run dev\` [${number}]. ![x](http://elsewhere/p.png)` }), null);
   await sleep(30);
-  assert.deepEqual(rows(box), ["# Answers", "dini › Server npm run dev"]);
-  box.querySelector(".sr-go").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  const cards = [...box.querySelectorAll(".sr-card")];
+  assert.equal(cards.length, 1);
+  const answer = box.querySelector(".sr-answer");
+  assert.equal(answer.textContent.trim(), "Run npm run dev [1]."); // (its number is the card's)
+  assert.equal(answer.querySelector("img"), null);
+  assert.equal(cards[0].querySelector(".sr-top b").textContent, "dini");
+  assert.equal(cards[0].querySelector(".sr-block pre").textContent.trim(), "npm run dev"); // (the block as the note draws it)
+  assert.equal(cards[0].querySelector(".sr-beside").textContent, "Start it like this:");
+  assert.equal(box.querySelectorAll(".sr-list mark").length, 0, "no word of the question is marked");
+  cards[0].querySelector(".sr-open").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
   const note = posted.filter((m) => m.type === "note").pop();
   assert.equal(note.path, "/x/dini.md");
   assert.match(note.fragment, /^\^line=\d+$/);

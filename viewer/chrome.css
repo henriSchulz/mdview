@@ -380,6 +380,38 @@ body[data-sidebar="open"] #search[data-open] { left: var(--sb-w); width: min(900
 #search .sr-row.hl { background: var(--accent); color: var(--on-accent, #fff); }
 #search .sr-row.hl :is(svg, .sf, small, .sr-head) { color: inherit; }
 #search .sr-row.hl mark { background: color-mix(in srgb, var(--on-accent, #fff) 28%, transparent); }
+/* AI (#71): not the list and the note beside it, but what answers, each block a card, the whole width */
+#search[data-ai-scope] .sr-body { grid-template-columns: minmax(0, 1fr); }
+#search[data-ai-scope] .sr-peek { display: none; }
+#search[data-ai-scope] .sr-list { border: 0; padding: 8px max(20px, calc(50% - 340px)) 24px; background: var(--bg); }
+#search[data-ai-scope] .sr-h { padding: 14px 4px 8px; font-size: 12px; }
+#search .sr-row.sr-card { display: block; margin-bottom: 12px; padding: 12px 18px 14px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--fg) 2.5%, var(--bg)); transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
+#search .sr-row.sr-card.hl:is(.hl) { background: color-mix(in srgb, var(--fg) 2.5%, var(--bg)); color: var(--fg); border-color: color-mix(in srgb, var(--accent) 70%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+#search .sr-top { display: flex; align-items: center; gap: 7px; min-width: 0; margin-bottom: 8px; font-size: 12px; color: var(--fg2); white-space: nowrap; }
+#search .sr-top i { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font: 600 11px/1 var(--ui); background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-text); }
+#search .sr-top b { font-weight: 600; color: var(--fg); }
+#search .sr-top .sr-head { overflow: hidden; text-overflow: ellipsis; }
+#search .sr-open { margin-left: auto; flex: none; border: 0; padding: 3px 10px; border-radius: var(--radius-pill, 99px); background: transparent; color: var(--accent-text); font: 500 12px var(--ui); cursor: default; opacity: 0.6; }
+#search .sr-card.hl .sr-open { opacity: 1; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+#search .sr-block { max-height: 320px; overflow: hidden; font-size: 15px; line-height: 1.55; pointer-events: none; }
+#search .sr-block > :first-child { margin-top: 0; }
+#search .sr-block > :last-child { margin-bottom: 0; }
+#search .sr-beside { margin: 0 0 6px; font-size: 12px; color: var(--fg2); opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#search .sr-block + .sr-beside { margin: 8px 0 0; }
+#search .sr-row.sr-ask { display: flex; justify-content: center; align-items: center; gap: 7px; width: max-content; margin: 10px auto 2px; padding: 7px 18px; border-radius: var(--radius-pill, 99px); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); }
+#search .sr-row.sr-ask.hl { background: var(--accent); color: var(--on-accent, #fff); }
+#search .sr-row.sr-ask.busy { animation: sr-busy 1.1s ease-in-out infinite alternate; }
+@keyframes sr-busy { to { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { #search .sr-row.sr-ask.busy { animation: none; } }
+#search .sr-answer { display: flex; gap: 12px; margin: 14px 0 6px; padding: 14px 18px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 10%, var(--bg)); font-size: 15.5px; line-height: 1.6; user-select: text; -webkit-user-select: text; }
+#search .sr-answer > svg { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--accent); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#search .sr-answer > div { min-width: 0; }
+#search .sr-answer > div > :first-child { margin-top: 0; }
+#search .sr-answer > div > :last-child { margin-bottom: 0; }
+#search .sr-hello { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 90px 20px 0; text-align: center; color: var(--fg2); font-size: 13px; }
+#search .sr-hello svg { width: 34px; height: 34px; color: var(--accent); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+#search .sr-hello b { color: var(--fg); font: 600 18px/1.3 var(--ui); }
+@media (max-width: 720px) { #search[data-ai-scope] .sr-list { padding: 8px 10px 20px; } }
 #search .sr-none { padding: 18px 12px; color: var(--fg2); text-align: center; font-size: 13px; }
 #search .sr-peek { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
 #search .sr-doc { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 20px 28px 40%; font-size: 13.5px; line-height: 1.55; }

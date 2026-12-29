@@ -68,7 +68,7 @@
       if (!t.map) return;
       const src = lines.slice(t.map[0], t.map[1]).join("\n"), words = plain(src, kind);
       if (!words) return;
-      blocks.push({ kind, done, line: t.map[0] + fm.offset, text: words, hay: kind === "code" ? src : words, head: kind === "heading" ? "" : head });
+      blocks.push({ kind, done, src, line: t.map[0] + fm.offset, text: words, hay: kind === "code" ? src : words, head: kind === "heading" ? "" : head });
       if (kind === "heading") head = words;
     };
     for (let i = 0; i < toks.length; i++) {
@@ -183,9 +183,10 @@
     for (const b of box.querySelectorAll(".sr-seg button")) { b.setAttribute("aria-selected", String(b.dataset.scope === S.scope)); b.querySelector("i").textContent = S.scope === "ai" ? "" : counts[b.dataset.scope] ?? ""; }
     let html = "";
     items.forEach((it, i) => {
-      if (it.kind === "head") { html += `<div class="sr-h">${esc(it.text)}</div>`; return; }
+      if (it.kind === "head") { html += it.html || `<div class="sr-h">${esc(it.text)}</div>`; return; }
+      if (it.card) { html += cardHtml(it, i); return; }
       const s = it.kind === "cmd" ? sign(it.icon) : sign(it.kind === "task" && it.done ? "todo" : it.kind);
-      html += `<div class="sr-row${it.kind === "cmd" ? " cmd" : ""}" role="option" data-i="${i}">${s}<b>${it.top}</b>${it.sub != null ? `<small>${it.sub}</small>` : ""}</div>`;
+      html += `<div class="sr-row${it.kind === "cmd" ? " cmd" : ""}${it.ask ? " sr-ask" : ""}${it.ask && S.ai && S.ai.state === "asking" ? " busy" : ""}" role="option" data-i="${i}">${s}<b>${it.top}</b>${it.sub != null ? `<small>${it.sub}</small>` : ""}</div>`;
     });
     if (S.scope !== "ai" && words.length && S.got && !items.some((it) => it.kind !== "head" && it.kind !== "cmd")) // (nothing, or only notes where the words stand apart, and Blocks chosen)
       html = `<div class="sr-none">${esc(S.got.notes.length ? T("No single block has all of “{0}”", raw) : T("No note has “{0}”", raw))}</div>` + html;
@@ -193,6 +194,7 @@
     if (S.scope === "ai" && needsKey()) keyForm();
     for (const b of box.querySelectorAll(".sr-seg button[data-scope=ai]")) b.hidden = !aiHere();
     box.toggleAttribute("data-ai-scope", S.scope === "ai"); // (no capitals, no whole words there: viewer/chrome.css)
+    input.placeholder = T(S.scope === "ai" ? "Ask a question…" : "Search all notes");
     const first = items.findIndex((it) => it.kind !== "head");
     pick(first < 0 ? -1 : first, true);
   }
@@ -206,25 +208,48 @@
   let everything = null, everyAsked = 0;
   const loadAll = () => { if (!everything && !everyAsked) { everyAsked = ++S.seq; post("search", { q: "", id: everyAsked, all: true }); } };
   const noteList = (notes) => (everything || []).map((n) => ({ path: n.path, text: n.text, name: (notes.get(n.path) || { name: nameOf(n.path) }).name, blocks: blocksOf(n.path, n.text) }));
-  const blockRow = (f) => ({ kind: f.block.kind, done: f.block.done, path: f.note.path, name: f.note.name, line: f.block.line, text: f.note.text,
-    top: esc(f.note.name) + (f.block.head ? ` <span class="sr-head">› ${esc(f.block.head)}</span>` : ""), sub: esc(f.block.text.slice(0, 300)) });
+  /* An answer is a card: the block itself, drawn as the note draws it, and faintly the line before and after it in its
+   * section. (A heading alone says nothing: what stands under it comes along.) */
+  function blockRow(f, n) {
+    const b = f.block, under = b.kind === "heading" ? f.note.blocks[f.i + 1] : null;
+    const beside = (i) => { const x = f.note.blocks[i]; return x && x.kind !== "heading" && x.head === b.head && b.kind !== "heading" ? x.text.slice(0, 160) : ""; };
+    return { kind: b.kind, path: f.note.path, name: f.note.name, line: b.line, text: f.note.text,
+      card: { n, head: b.head, src: under ? b.src + "\n\n" + under.src : b.src, before: beside(f.i - 1), after: beside(f.i + 1) } };
+  }
+  function cardHtml(it, i) {
+    const c = it.card, faint = (t) => (t ? `<p class="sr-beside">${esc(t)}</p>` : "");
+    return `<div class="sr-row sr-card" role="option" data-i="${i}"><div class="sr-top">${c.n ? `<i>${c.n}</i>` : ""}<b>${esc(it.name)}</b>` +
+      (c.head && c.head.toLowerCase() !== it.name.toLowerCase() ? `<span class="sr-head">› ${esc(c.head)}</span>` : "") +
+      `<button type="button" class="sr-open">${esc(T("Open in note"))} ↵</button></div>` +
+      faint(c.before) + `<div class="sr-block">${P.previewOf(it.path, c.src, { whole: true }).html}</div>` + faint(c.after) + `</div>`;
+  }
+  // the model's words drawn as Markdown — with nothing that fetches or leads away (a note could ask the model for that)
+  function answerHtml(text) {
+    const box = document.createElement("template");
+    box.innerHTML = P.md.render(text, { links: {}, outline: [], depth: 1 });
+    for (const x of box.content.querySelectorAll("img, iframe, video, audio, script, style, svg, object, embed, .code-tools")) x.remove();
+    for (const x of box.content.querySelectorAll("a")) x.removeAttribute("href");
+    return box.innerHTML;
+  }
+  const hello = (title, text) => `<div class="sr-hello">${SVG_ICON.spark}<b>${esc(title)}</b><span>${esc(text)}</span></div>`;
   function buildAi(raw, notes, items, head) {
     if (needsKey()) return;
     loadAll();
     const a = S.ai && S.ai.q === raw ? S.ai : null;
-    if (!raw) return head(T("Ask a question about your notes"));
+    if (!raw) return items.push({ kind: "head", html: hello(T("Ask a question about your notes"), T("A short answer, and below it the passages of your notes it comes from.")) });
     if (!everything) return head(T("Reading the notes…"));
     if (a && a.state === "done") {
-      head(a.picks.length ? T("Answers") : T("No passage answers that"));
-      items.push(...a.picks.map(blockRow));
+      if (a.answer) items.push({ kind: "head", html: `<div class="sr-answer">${SVG_ICON.spark}<div>${answerHtml(a.answer)}</div></div>` });
+      head(a.picks.length ? T("From your notes") : T("No passage answers that"));
+      items.push(...a.picks.map((f, k) => blockRow(f, k + 1)));
       return;
     }
     if (a && a.state === "error") head(a.error);
     const busy = a && a.state === "asking";
-    items.push({ kind: "cmd", icon: "spark", top: esc(busy ? T("Searching…") : T("Ask: ↵")), run: askAi });
+    items.push({ kind: "cmd", ask: true, icon: "spark", top: esc(busy ? T("Searching…") : T("Ask: ↵")), run: askAi });
     const near = busy && a.found ? a.found.slice(0, 8) : P.rank.rank(noteList(notes), raw, { most: 8 });
     if (near.length) head(T("Closest by their words"));
-    items.push(...near.map(blockRow));
+    items.push(...near.map((f) => blockRow(f, 0)));
   }
   // the model: on the desktop the shell asks (Gemini with a key, else claude); in the browser Gemini, with the reader's key
   const waiting = new Map();
@@ -234,7 +259,7 @@
     abort = new AbortController();
     return fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
       method: "POST", signal: abort.signal, headers: { "Content-Type": "application/json", "x-goog-api-key": webKey() },
-      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0, maxOutputTokens: 400, thinkingConfig: { thinkingLevel: "minimal" } } }),
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0, maxOutputTokens: 900, thinkingConfig: { thinkingLevel: "minimal" } } }),
     }).then(async (res) => {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error("Gemini: " + String((data.error || {}).message || res.status).slice(0, 160));
@@ -265,7 +290,7 @@
       if (S.ai !== a) return;
       a.found = P.rank.rank(notes, q, { extra });
       draw();
-      a.picks = a.found.length ? P.rank.picksIn(await model(P.rank.pickPrompt(q, a.found)), a.found) : [];
+      Object.assign(a, a.found.length ? P.rank.replyIn(await model(P.rank.pickPrompt(q, a.found)), a.found) : { picks: [], answer: "" });
       a.state = "done";
     } catch (e) { a.state = "error"; a.error = String(e.message || e); }
     draw();
@@ -296,15 +321,16 @@
     peekTimer = requestAnimationFrame(() => show(S.items[i]));
   }
   function show(it) {
-    if (!it || it.kind === "cmd" || it.kind === "head") { peek.innerHTML = ""; where.textContent = ""; S.shown = ""; box.classList.toggle("sr-empty", true); return; }
+    if (!it || it.kind === "cmd" || it.kind === "head" || it.card) { peek.innerHTML = ""; where.textContent = ""; S.shown = ""; box.classList.toggle("sr-empty", true); return; }
     box.classList.remove("sr-empty");
     const text = it.text ?? reads.get(it.path);
     if (text == null) { ask(it.path); peek.innerHTML = ""; S.shown = ""; return; }
-    const key = [it.path, input.value, matching.exact, matching.word].join("\n");
+    const key = [it.path, input.value, matching.exact, matching.word, S.scope === "ai"].join("\n");
     if (S.shown !== key) {
       peek.innerHTML = P.previewOf(it.path, text, { whole: true, lines: true }).html || `<p class="sr-none">${esc(T("Empty"))}</p>`;
       S.shown = key;
-      markPeek(wordsOf(input.value));
+      // (a question is no words looked for: marked, its "how" and "the" lit up all over — the block found is outlined)
+      if (S.scope !== "ai") markPeek(wordsOf(input.value));
     }
     const rel = it.path.startsWith(P.folder.root + "/") ? it.path.slice(P.folder.root.length + 1) : it.path;
     where.textContent = rel.replace(/\.(md|markdown|mdown)$/i, "").split("/").join(" › ");
@@ -392,7 +418,7 @@
   box.querySelector(".sr-seg").addEventListener("mousedown", (e) => { const b = e.target.closest && e.target.closest("button"); if (b) { e.preventDefault(); setScope(b.dataset.scope); } });
   // the pointer moved over a row chooses it (not a row that came under a pointer at rest, as the list scrolls)
   list.addEventListener("mousemove", (e) => { if (!e.movementX && !e.movementY) return; const r = e.target.closest && e.target.closest(".sr-row"); if (r && Number(r.dataset.i) !== S.hl) pick(Number(r.dataset.i)); });
-  list.addEventListener("mousedown", (e) => e.preventDefault()); // (the field keeps the keys)
+  list.addEventListener("mousedown", (e) => { if (!(e.target.closest && e.target.closest(".sr-answer"))) e.preventDefault(); }); // (the field keeps the keys; the answer's text may be chosen and copied)
   list.addEventListener("click", (e) => { const r = e.target.closest && e.target.closest(".sr-row"); if (r) open(S.items[Number(r.dataset.i)], e.ctrlKey || e.metaKey); });
   // the wheel over it is its own (BUGS.md rule 2)
   box.addEventListener("wheel", (e) => {

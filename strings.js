@@ -931,7 +931,7 @@
       "Whole word (Alt+W)": "Nur ganze Wörter (Alt+W)",
       "AI": "KI", "Open in note": "Im Dokument öffnen", "Search with AI: “{0}”": "Mit KI suchen: „{0}“", "Ask a question about your notes": "Frag etwas zu deinen Notizen",
       "Reading the notes…": "Notizen werden gelesen…", "Answers": "Antworten", "No passage answers that": "Keine Stelle beantwortet das", "Searching…": "Suche läuft…", "Ask: ↵": "Fragen: ↵",
-      "Closest by their words": "Nach Wörtern am nächsten", "Gemini API key": "Gemini-API-Schlüssel",
+      "Closest by their words": "Nach Wörtern am nächsten", "Gemini API key": "Gemini-API-Schlüssel", "Ask a question…": "Stell eine Frage…", "A short answer, and below it the passages of your notes it comes from.": "Eine kurze Antwort, darunter die Stellen deiner Notizen, aus denen sie stammt.", "From your notes": "Aus deinen Notizen",
       "The AI search in the browser needs your own Gemini API key. It is kept in this browser only; your question and the passages chosen for it are sent to Google.": "Die KI-Suche im Browser braucht deinen eigenen Gemini-API-Schlüssel. Er bleibt nur in diesem Browser; deine Frage und die dafür ausgewählten Stellen gehen an Google.",
       "Properties": "Eigenschaften",
       "Rename": "Umbenennen",

@@ -399,7 +399,7 @@ extension NoteWindow {
         req.httpBody = try? JSONSerialization.data(withJSONObject: [
             "systemInstruction": ["parts": [["text": system]]],
             "contents": [["role": "user", "parts": [["text": prompt]]]],
-            "generationConfig": ["temperature": 0, "maxOutputTokens": 400, "thinkingConfig": ["thinkingLevel": "minimal"]],
+            "generationConfig": ["temperature": 0, "maxOutputTokens": 900, "thinkingConfig": ["thinkingLevel": "minimal"]],
         ] as [String: Any])
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue(key, forHTTPHeaderField: "x-goog-api-key")
