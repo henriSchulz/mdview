@@ -1,7 +1,8 @@
 // The page the web app shows is the desktop app's own: its scripts and styles are copied from the
 // checkout into public/app when the app is built or started for development, never kept twice in
 // the repository. (Run by npm's predev and prebuild.)
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -22,6 +23,14 @@ for (const d of folders) cpSync(join(root, d), join(out, d), { recursive: true }
 mkdirSync(join(out, "docs"));
 cpSync(join(root, "docs", "FEATURES.md"), join(out, "docs", "FEATURES.md")); // (the guide: what Help shows)
 console.log(`assets: ${files.length} files, ${folders.join(", ")} and the guide copied to public/app`);
+
+// What the page is made of has an address of its own for each state of it (lib/page.ts), so that a
+// browser may keep it for good (next.config.ts): a sum over every file of the two folders.
+const sum = createHash("sha256");
+for (const dir of [out, join(web, "public", "host")])
+  for (const f of readdirSync(dir, { recursive: true }).sort())
+    if (statSync(join(dir, f)).isFile()) sum.update(f).update(readFileSync(join(dir, f)));
+writeFileSync(join(web, "lib", "version.gen.ts"), `// Written by scripts/assets.mjs — not to be changed here.\nexport const VERSION = "${sum.digest("hex").slice(0, 16)}";\n`);
 
 // The rules for writing a note, for a client of the Model Context Protocol (lib/mcp/tools.ts,
 // notes_guide): the skill of the repository (skill/mdview-notes), without what only holds on the

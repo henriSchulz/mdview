@@ -1328,6 +1328,8 @@ A project can be linked to a repository on GitHub. Linked, the two are kept the 
 kept here goes there, and what another device sent comes here — the repository is what counts.
 Without a link, and without GitHub, everything above works as it does.
 
+- **The next visit in the browser** shows at once what was there the last time, and looks behind it for
+  what has changed: the browser keeps the notes' texts and the list of files (Sign Out removes them).
 - **Sync Now**: the two arrows in the tabs' strip, beside All Notes — in sight over a note and over
   All Notes, the sidebar open or shut; on an iPad beside the button of four parts (there while the
   folder is linked; in the browser always). What waits is kept, and the two sides are brought in line at once — not after

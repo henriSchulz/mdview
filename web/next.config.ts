@@ -13,8 +13,14 @@ const config: NextConfig = {
   async redirects() {
     return [{ source: "/install", destination: "/download", permanent: false }];
   },
+  // the page's scripts and styles under an address that names their state (lib/page.ts): the same files,
+  // which a browser keeps for good — a new state is a new address
+  async rewrites() {
+    return ["app", "host"].map((dir) => ({ source: `/${dir}/v-:v/:path*`, destination: `/${dir}/:path*` }));
+  },
   async headers() {
-    return [{
+    const forGood = process.env.NODE_ENV === "production" ? ["app", "host"].map((dir) => ({ source: `/${dir}/v-:v/:path*`, headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] })) : [];
+    return [...forGood, {
       source: "/:path*",
       headers: [
         { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },

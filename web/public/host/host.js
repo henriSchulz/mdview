@@ -159,13 +159,59 @@
     if (res.status === 401) { location.href = "/signin?next=" + encodeURIComponent(location.pathname + location.search); throw new Error("signed out"); }
     return res;
   }
+  /* What this browser keeps of a repository between visits (#64), in IndexedDB: the notes' texts by
+   * their blob (a blob never changes) and the files as they last stood — so that the next visit
+   * shows at once. Per account and repository; gone with Sign Out (app/repos.tsx). Where the browser
+   * keeps nothing, everything is asked for as before. */
+  const MINE = `${(W.user || {}).login}/${W.owner}/${W.repo}/`;
+  let opened = null;
+  const db = () => opened || (opened = new Promise((done) => {
+    const late = setTimeout(() => done(null), 800); // (a database that does not answer is not waited for)
+    const none = () => { clearTimeout(late); done(null); };
+    try {
+      const r = indexedDB.open("mdview-cache", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("kv");
+      r.onsuccess = () => { clearTimeout(late); r.result.onversionchange = () => r.result.close(); done(r.result); };
+      r.onerror = r.onblocked = none;
+    } catch { none(); }
+  }));
+  async function store(mode, work) {
+    const d = await db();
+    if (!d) return null;
+    try {
+      return await new Promise((done) => {
+        const t = d.transaction("kv", mode), out = work(t.objectStore("kv"));
+        t.oncomplete = () => done(out ? out() : null);
+        t.onerror = t.onabort = () => done(null);
+      });
+    } catch { return null; }
+  }
+  const keptTexts = (shas) => store("readonly", (s) => { const asked = shas.map((sha) => [sha, s.get(MINE + "t:" + sha)]); return () => asked.filter(([, r]) => typeof r.result === "string").map(([sha, r]) => [sha, r.result]); });
+  const keptState = () => store("readonly", (s) => { const r = s.get(MINE + "state"); return () => r.result || null; });
+  const forgetState = () => store("readwrite", (s) => { s.delete(MINE + "state"); });
+  // the files as they stand now; the texts of blobs no file is any more are let go
+  function keepState() {
+    const tree = [...files].map(([path, f]) => ({ path, sha: f.sha, size: f.size }));
+    const live = new Set(tree.map((e) => MINE + "t:" + e.sha));
+    return store("readwrite", (s) => {
+      s.put({ empty: !head, head, branch, tip, tree }, MINE + "state");
+      const all = s.getAllKeys(IDBKeyRange.bound(MINE + "t:", MINE + "t:\uffff"));
+      all.onsuccess = () => { for (const k of all.result) if (!live.has(k)) s.delete(k); };
+    });
+  }
   /* The texts of blobs, those not had yet asked for in one go. */
   async function fetchTexts(shas) {
-    const need = [...new Set(shas)].filter((s) => !texts.has(s));
+    let need = [...new Set(shas)].filter((s) => !texts.has(s));
+    if (need.length) {
+      for (const [sha, text] of (await keptTexts(need)) || []) texts.set(sha, text);
+      need = need.filter((s) => !texts.has(s));
+    }
     for (let i = 0; i < need.length; i += 200) {
       const res = await ask(API + "/texts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ shas: need.slice(i, i + 200) }) });
       if (!res.ok) throw new Error("the notes could not be read");
-      for (const [sha, text] of Object.entries((await res.json()).texts || {})) texts.set(sha, text);
+      const got = Object.entries((await res.json()).texts || {});
+      for (const [sha, text] of got) texts.set(sha, text);
+      store("readwrite", (s) => { for (const [sha, text] of got) if (typeof text === "string") s.put(text, MINE + "t:" + sha); });
     }
   }
   /* A note's text. (One too large to come with the others is fetched as the file it is.) */
@@ -604,6 +650,7 @@
         for (const [r, l] of linked) { files.set(r, { sha: l.sha, size: l.size }); if ((links.get(r) || {}).sha === l.sha) links.delete(r); }
         for (const r of sent.keys()) moves.delete(r);
         keepDrafts();
+        keepState(); // (the next visit starts from what was written, not from before it)
         sendFolder();
         tell("historyKept");
         if (unsaved()) later();
@@ -1562,11 +1609,18 @@
   // ------------------------------------------------------------ the repository as it is now
   async function look(force) {
     const res = await ask(API + "/state");
+    if (res.status === 404) await forgetState(); // (not to be shown from what was kept, either)
     if (res.status === 404) throw new Error("This repository is not there, or the app was not given it.");
     if (!res.ok) throw new Error("GitHub could not be reached.");
     const now = await res.json();
     const moved = now.empty ? head !== "" : now.head !== head;
     if (!moved && !force) return false;
+    await take(now);
+    keepState();
+    return true;
+  }
+  // the repository as said (by the server, or kept here from the last visit) is what there is
+  async function take(now) {
     head = now.empty ? "" : now.head;
     if (now.branch) branch = now.branch;
     if (now.tip) tip = now.tip;
@@ -1576,10 +1630,9 @@
     if (files.has(C.FOLDERS)) await fetchTexts([files.get(C.FOLDERS).sha]).catch(() => {}); // (how the folders look: the sidebar draws them so)
     if (files.has(C.ATTACH)) await fetchTexts([files.get(C.ATTACH).sha]).catch(() => {}); // (what is kept for a note: the list leaves it out)
     if (files.has(C.HIDDEN)) await fetchTexts([files.get(C.HIDDEN).sha]).catch(() => {}); // (… and what was hidden by hand)
-    return true;
   }
   /* Looked at again every minute, and when the tab is come back to: what another device sent is shown. */
-  async function refresh() {
+  async function refresh(anew) { // (anew: what is shown was drawn from what was kept — drawn again if anything moved)
     if (document.hidden) return;
     const was = onScreen && files.get(rel(onScreen));
     let moved = false;
@@ -1592,7 +1645,7 @@
     if (onScreen && !exists(onScreen)) return showNothing();
     sendTabs();
     const is = files.get(rel(onScreen || ""));
-    if (onScreen && was && is && is.sha !== was.sha && !drafts.has(rel(onScreen))) render(onScreen, { keepScroll: true });
+    if (onScreen && was && is && !drafts.has(rel(onScreen)) && (anew === true || is.sha !== was.sha)) render(onScreen, { keepScroll: true });
   }
 
   async function start() {
@@ -1602,7 +1655,14 @@
     window.MdHost.post = hear;
     window.MdHost.drop = (dropped, path, how) => { drop(dropped, path, how).catch((e) => console.error("mdview host: drop", e)); };
     window.MdHost.addFiles = (transfer, dir) => { addFiles(transfer, dir).catch((e) => console.error("mdview host: add", e)); }; // (files dropped on the list or the tiles, as they are)
-    try { await look(); } catch (e) {
+    // what was seen last is shown at once and looked at behind it (#64) — but not where something here is
+    // still to be written, or the address names a note that was not there then
+    const asked = new URLSearchParams(location.search).get("n");
+    // … nor where the browser's own reload was pressed: that asks for what is there now
+    const reload = ((performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {}).type === "reload";
+    const last = unsaved() || reload ? null : await keptState();
+    const early = !!last && (!asked || last.tree.some((e) => e.path === asked));
+    try { if (early) await take(last); else await look(); } catch (e) {
       tell("render", { name: W.repo, path: BASE, base: fileUrl(BASE) + "/", text: "", links: {}, error: String(e.message || e), readonly: "not read", canBack: false });
       booted();
       return;
@@ -1619,7 +1679,6 @@
     // a start opens on All Notes, in the repository itself (Henri, 2026-10-14) — not on the note last shown: the tabs as they
     // were, an empty one shown (the page shows All Notes in it). Only an address that names a note opens that note — and a
     // reload shows what was shown (the tab it was on).
-    const reload = ((performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {}).type === "reload";
     const first = wanted && good(BASE + "/" + wanted) ? BASE + "/" + wanted : reload && good(tabs.current.path) ? tabs.current.path : null;
     if (!first && !(reload && (!tabs.current.path || isDir(tabs.current.path)))) {
       const blank = tabs.kept().paths.indexOf("");
@@ -1630,8 +1689,9 @@
       if (there >= 0 && tabs.current.path !== first) apply(tabs.selectAt(there)); else openPath(first, null, false);
     } else showNothing();
     for (const m of waiting) hear(m);
+    if (early) refresh(true); // (what others wrote since)
     if (unsaved()) later(); // (written before the tab was closed, and no commit yet)
-    setInterval(refresh, LOOK_EVERY);
+    setInterval(() => refresh(), LOOK_EVERY);
     // the tab left: what was written is kept now; come back to: what others wrote is looked for
     document.addEventListener("visibilitychange", () => { if (document.hidden) { if (unsaved()) commit(); } else refresh(); });
     window.addEventListener("pagehide", () => { if (unsaved()) commit(); });

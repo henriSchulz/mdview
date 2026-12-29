@@ -966,7 +966,8 @@ test("the settings show what there is here, not the desktop's own", async () => 
 test("a repository that is no project is not written to until that is said", async () => {
   gh.repo.files.delete(MARKER);
   await open("Beta.md");
-  assert.match(await page.evaluate(() => MdView.core.current.readonly), /history on first/);
+  // (the browser shows what it kept of the last visit first, and then what is there now: #64)
+  await until(async () => /history on first/.test((await page.evaluate(() => MdView.core.current.readonly)) || ""), "read-only");
   const before = gh.commits.length, was = text("Beta.md");
   await post({ type: "save", text: "overwritten" });
   await post({ type: "newnote", name: "Nope" });
