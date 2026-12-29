@@ -74,6 +74,15 @@
         if (n.attrs.raw === want[i].attrs.raw && n.attrs.html !== want[i].attrs.html) tr.setNodeMarkup(pos, null, { ...n.attrs, html: want[i].attrs.html }, n.marks);
       });
     }
+    // the tables' captions, which may hold a reference too (#65)
+    const tables = (doc) => { const out = []; doc.descendants((n, pos) => { if (n.type === N.table) out.push([n, pos]); return !n.isTextblock; }); return out; };
+    const mine = tables(view.state.doc), theirs = tables(now.doc);
+    if (mine.length === theirs.length) {
+      mine.forEach(([n, pos], i) => {
+        const { caption, capHtml, capFor } = theirs[i][0].attrs;
+        if (n.attrs.caption === caption && (n.attrs.capHtml !== capHtml || n.attrs.capFor !== capFor)) tr.setNodeMarkup(pos, null, { ...n.attrs, capHtml, capFor });
+      });
+    }
     // the section
     const at = virtualAt(view.state.doc), section = now.doc.lastChild.type === N.island && now.doc.lastChild.attrs.virtual ? now.doc.lastChild : null;
     if (at != null && !section) tr.delete(at, at + view.state.doc.nodeAt(at).nodeSize);
@@ -83,7 +92,7 @@
     view.dispatch(tr.setMeta("addToHistory", false).setMeta(key, "drawn").setMeta("allowLoss", true));
     hydrate(view.dom.querySelector(".footnotes") || view.dom);
   }
-  const touches = (node) => node.type === N.hidden || isRef(node);
+  const touches = (node) => node.type === N.hidden || isRef(node) || (node.type === N.table && String(node.attrs.caption || "").includes("[^"));
   function touched(tr) {
     return tr.steps.some((step, i) => {
       let hit = false;

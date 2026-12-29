@@ -138,7 +138,9 @@
       // mark: the line before it in the file that said so, kept to be written again as it was (viewer/markdown.js: tableLook)
       // cols: how wide its columns are, as shares in percent ([30, 20, 50]; null: as their text has them — active/tableui.js)
       // caption: the line under it that begins with ": ", its Markdown (null: none — #16); capRaw: the lines under the table as they were written
-      attrs: { raw: { default: null }, wide: { default: true }, head: { default: "" }, mark: { default: null }, cols: { default: null }, caption: { default: null }, capRaw: { default: null } },
+      attrs: { raw: { default: null }, wide: { default: true }, head: { default: "" }, mark: { default: null }, cols: { default: null }, caption: { default: null }, capRaw: { default: null },
+        // the caption as the whole note draws it (#65: its footnotes have their numbers, its links are found), and the caption that is of
+        capHtml: { default: null }, capFor: { default: null } },
       parseDOM: [{ tag: "table", getAttrs: (dom) => ({ wide: !dom.parentElement || !dom.parentElement.classList.contains("table-wrap") || dom.parentElement.classList.contains("wide") }) }],
       toDOM: (n) => {
         const core = window.MdView.core, style = core.tableStyle(n.attrs.head), caption = String(n.attrs.caption || "").trim();
@@ -148,7 +150,9 @@
         const cap = document.createElement("figcaption");
         cap.className = "tbl-cap";
         cap.contentEditable = "false";
-        cap.innerHTML = core.md.renderInline(caption, { links: {}, outline: [], depth: 1, lineOffset: 0 });
+        // (a caption just typed is drawn on its own until the note is drawn again: notes.js, refresh)
+        const links = (A.view && A.view.store && A.view.store.env.links) || {};
+        cap.innerHTML = n.attrs.capHtml != null && n.attrs.capFor === n.attrs.caption ? n.attrs.capHtml : core.md.renderInline(caption, { links, outline: [], depth: 1, lineOffset: 0 });
         return ["figure", { class: "fig", ...lineAttr(n) }, wrap, cap];
       },
     }),
@@ -463,6 +467,8 @@
               const made = tableOf(inner.slice(0, te + 1), inner.slice(1, te), attrs, ctx);
               // capRaw: the lines under the table as they were written (a blank line before the caption, or none), to be written so again
               made.attrs.caption = cap.content;
+              made.attrs.capHtml = md.renderer.renderInline(cap.children || [], md.options, env);
+              made.attrs.capFor = cap.content;
               made.attrs.capRaw = t.map && tab.map ? sourceOf([{ map: [tab.map[1], t.map[1]] }], ctx) : null;
               out.push(made);
               break;
