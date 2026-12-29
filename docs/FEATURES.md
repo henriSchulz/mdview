@@ -1902,8 +1902,9 @@ The words of a note's name as its first heading are the note, not a block of it.
 “…”* under All). A question is typed; while typing, the blocks closest to it by their words are listed (BM25, in the
 page; nothing is sent). `Enter` asks a model twice: for a few more words to look for, then which of the 40 best blocks
 (each with the line before and after it) answer. Listed are the notes' own blocks, at most eight, the best first, and above them a
-short answer of the model's own (one to three sentences, or the command), taken from those blocks alone, with the
-number of the card each statement comes from; AI has a view of its own: no list with the note beside it, but each passage a card the whole width, drawn as the
+short answer of the model's own, taken from those blocks alone, with the number of the card each statement comes from.
+It is drawn as a block of a note is (code, formulas, tables, lists, callouts), marked only by a small AI sign; nothing in
+it loads or leads anywhere; AI has a view of its own: no list with the note beside it, but each passage a card the whole width, drawn as the
 note draws it, with the line before and after it faint; **Open in note** (a click, or `Enter`) goes to the block. In the application: Gemini where a
 `GEMINI_API_KEY` is set, else the `claude` command (nothing of it where AI is turned off). In the web app: Gemini with
 the reader's own key, asked for in the panel and kept in that browser; the question and the chosen passages go to

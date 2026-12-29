@@ -403,11 +403,12 @@ body[data-sidebar="open"] #search[data-open] { left: var(--sb-w); width: min(900
 #search .sr-row.sr-ask.busy { animation: sr-busy 1.1s ease-in-out infinite alternate; }
 @keyframes sr-busy { to { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { #search .sr-row.sr-ask.busy { animation: none; } }
-#search .sr-answer { display: flex; gap: 12px; margin: 14px 0 6px; padding: 14px 18px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 10%, var(--bg)); font-size: 15.5px; line-height: 1.6; user-select: text; -webkit-user-select: text; }
-#search .sr-answer > svg { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--accent); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-#search .sr-answer > div { min-width: 0; }
-#search .sr-answer > div > :first-child { margin-top: 0; }
-#search .sr-answer > div > :last-child { margin-bottom: 0; }
+/* the answer: a block like the notes' own below it — only its sign says whose words they are */
+#search .sr-answer { margin: 14px 0 6px; padding: 12px 18px 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--fg) 2.5%, var(--bg)); user-select: text; -webkit-user-select: text; }
+#search .sr-answer .sr-top { color: var(--accent); font-size: 12px; font-weight: 600; }
+#search .sr-answer .sr-top > svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#search .sr-answer .sr-block { max-height: none; overflow: visible; pointer-events: auto; }
+#search .sr-answer .sr-block pre, #search .sr-answer .sr-block .katex-display { overflow-x: auto; }
 #search .sr-hello { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 90px 20px 0; text-align: center; color: var(--fg2); font-size: 13px; }
 #search .sr-hello svg { width: 34px; height: 34px; color: var(--accent); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 #search .sr-hello b { color: var(--fg); font: 600 18px/1.3 var(--ui); }
