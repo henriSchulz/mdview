@@ -67,6 +67,7 @@
     toast(T("Syncing…"));
   }
   P.syncNow = syncNow;
+  P.docStyle = () => { if (P.current && !READING) P.loadActive().then(() => MdActive.panel.style(), () => toast(T("active.loadFailed"))); };
   // the note's menu: what is shown, fetched and drawn anew (without another side to fetch from: drawn anew)
   P.reload = () => { if (document.body.hasAttribute("data-linked")) syncNow(); else { flush(false); post("reload"); } };
   for (const root of [toolbar, findBar, sbHead, tabbar]) {

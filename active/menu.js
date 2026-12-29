@@ -23,7 +23,7 @@
       "menu.insert": UI.plus, "menu.codeBlock": I.codeBlock, "menu.formula": I.formula, "menu.table": I.table, "menu.rule": I.rule, "menu.image": I.image,
       "menu.file": UI.file, "menu.graphic": I.graphic, "menu.board": I.board, "menu.footnote": I.footnote, "slash.columns": I.columns,
       "menu.pageOpen": UI.note, "menu.noteOpen": UI.note, "menu.pageRename": UI.rename, "menu.edit": UI.pencil, "menu.propsEdit": UI.pencil,
-      "menu.reload": UI.sync, "menu.pageStyle": I.block, "page.style.row": UI.row, "page.style.card": UI.card, "page.style.sheet": UI.file, "page.style.preview": UI.picture,
+      "menu.reload": UI.sync, "menu.docStyle": UI.brush, "menu.pageStyle": I.block, "page.style.row": UI.row, "page.style.card": UI.card, "page.style.sheet": UI.file, "page.style.preview": UI.picture,
       "page.style.widget": UI.widget, "link.style.inline": I.text, "slash.color": I.color, "slash.colorDefault": I.noColor,
       "menu.boardGraphic": I.graphic, "menu.turnLeft": UI.turnLeft, "menu.turnRight": UI.turnRight, "dialog.adjust": UI.crop,
       "menu.caption.add": UI.caption, "menu.caption.remove": UI.caption, "menu.asFile": UI.file, "menu.hideCode": UI.eyeOff, "menu.delete": I.remove,

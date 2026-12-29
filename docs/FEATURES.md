@@ -1075,7 +1075,8 @@ Raw HTML in a note is rendered (`<br>`, `<details>`, `<img>`, inline `<svg>` …
   nothing makes room for it, and neither the note nor the toolbar moves when it comes or goes. A
   window narrower than 760 px shows neither the rail nor the panel. *Insert* (`+`) — tiles for everything that can be put in, click
   or drag; *Format* (`Aa`) — the styles of the block the caret is in; *Style* (the brush) and
-  *Information* (`ⓘ`) — what is the note's as a whole:
+  *Information* (`ⓘ`) — what is the note's as a whole (the
+  Style part also from the note's menu: right click › Document Style…):
   - *Information*: words, characters, reading time (220 words a minute) and blocks, and under
     them headings, pictures, links, tasks (done of all) and the pages in the note. The whole file
     is counted, its pages too; properties, comments, code and formulas are not read as words. A

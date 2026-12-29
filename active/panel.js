@@ -461,6 +461,8 @@
     lay(save ? wanted() : !!open, animate);
   }
   const toggle = () => show(!wanted());
+  // the note's menu › Document Style…: the panel, open at what is the document's look (#61)
+  const style = () => { keep({ panelTab: "style" }); if (isOpen()) setTab("style"); else show(true); };
   /* A press outside it closes it (Henri, 2026-10-25): on the note, the toolbar, the sidebar, the tabs. Not one on it, on its rail,
    * or on what it opened over the note (a menu, a dialog). The press goes on to do what it does there: the caret goes where the
    * note was pressed. */
@@ -476,5 +478,5 @@
   // as the settings have it, and the mode (a window that opens, a mode that comes or goes)
   const sync = () => lay(wanted(), false);
 
-  A.panel = { plugin, show, toggle, sync, setTab, refresh, doc, el, rail, get isOpen() { return isOpen(); }, items: ITEMS, run: runItem, gapAt, showLine }; // (gapAt, showLine: a finger's drag of a tile on the iPad, viewer/tablet.js)
+  A.panel = { plugin, show, style, toggle, sync, setTab, refresh, doc, el, rail, get isOpen() { return isOpen(); }, items: ITEMS, run: runItem, gapAt, showLine }; // (gapAt, showLine: a finger's drag of a tile on the iPad, viewer/tablet.js)
 })();
