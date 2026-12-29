@@ -202,14 +202,18 @@ test("AI (#71): the blocks are chosen by their words, and Enter lists those the 
   assert.equal(asked().channel, "find");
   w.MdView.aiDone(asked().id, 'Sure: ["npm"]', null);
   await sleep(30);
-  const number = Number(/\[(\d+)\][^\[]*>> npm run dev/.exec(asked().prompt)[1]);
-  w.MdView.aiDone(asked().id, JSON.stringify({ passages: [number, 99], answer: `Run \`npm run dev\` [${number}]. ![x](http://elsewhere/p.png)` }), null);
+  const number = Number(/<passage n="(\d+)"[^>]*>\n(?:…[^\n]*\n)*>>\n```sh\nnpm run dev/.exec(asked().prompt)[1]); // (as written, fences and all)
+  w.MdView.aiDone(asked().id, `[${number}, 99]\nRun it [${number}], then \`a[${number}]\`:\n\n\`\`\`sh\nnpm run dev\n\`\`\`\n\n$$\n\\frac{1}{2}\n$$\n\n<img src="http://elsewhere/p.png"><div style="background:url(http://elsewhere/q.png)">x</div>`, null);
   await sleep(30);
   const cards = [...box.querySelectorAll(".sr-card")];
   assert.equal(cards.length, 1);
   const answer = box.querySelector(".sr-answer");
-  assert.equal(answer.textContent.trim(), "Run npm run dev [1]."); // (its number is the card's)
+  assert.match(answer.textContent, /Run it \[1\]/); // (its number is the card's)
+  assert.match(answer.textContent, new RegExp(`a\\[${number}\\]`)); // (not in code)
+  assert.match(answer.querySelector("pre").textContent, /npm run dev/);
+  assert.ok(answer.querySelector(".katex"));
   assert.equal(answer.querySelector("img"), null);
+  assert.doesNotMatch(answer.innerHTML, /elsewhere/);
   assert.equal(cards[0].querySelector(".sr-top b").textContent, "dini");
   assert.equal(cards[0].querySelector(".sr-block pre").textContent.trim(), "npm run dev"); // (the block as the note draws it)
   assert.equal(cards[0].querySelector(".sr-beside").textContent, "Start it like this:");

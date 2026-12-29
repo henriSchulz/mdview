@@ -223,12 +223,19 @@
       `<button type="button" class="sr-open">${esc(T("Open in note"))} ↵</button></div>` +
       faint(c.before) + `<div class="sr-block">${P.previewOf(it.path, c.src, { whole: true }).html}</div>` + faint(c.after) + `</div>`;
   }
-  // the model's words drawn as Markdown — with nothing that fetches or leads away (a note could ask the model for that)
-  function answerHtml(text) {
+  /* The model's words, drawn as a block of a note is (code, formulas, tables, callouts, figures) — but it is not the
+   * reader's own note: a passage could ask the model for HTML that fetches or leads away. So: nothing that loads, runs or
+   * styles the page. (Cleaned in a template, where nothing is fetched.) */
+  function answerHtml(path, text) {
     const box = document.createElement("template");
-    box.innerHTML = P.md.render(text, { links: {}, outline: [], depth: 1 });
-    for (const x of box.content.querySelectorAll("img, iframe, video, audio, script, style, svg, object, embed, .code-tools")) x.remove();
-    for (const x of box.content.querySelectorAll("a")) x.removeAttribute("href");
+    box.innerHTML = P.previewOf(path, text, { whole: true }).html;
+    for (const x of box.content.querySelectorAll("img, picture, source, style, link, meta, base, object, embed, frame, form, button, foreignObject, animate, set, input:not([type=checkbox])")) x.remove();
+    for (const x of box.content.querySelectorAll("*")) {
+      for (const at of [...x.attributes]) {
+        const name = at.name.toLowerCase(), value = at.value.toLowerCase();
+        if (/^on|^(src|srcset|href|xlink:href|poster|background|action|formaction)$/.test(name) || /url\((?!\s*['"]?#)|image-set\(/.test(value) || (name === "style" && value.includes("\\"))) x.removeAttribute(at.name);
+      }
+    }
     return box.innerHTML;
   }
   const hello = (title, text) => `<div class="sr-hello">${SVG_ICON.spark}<b>${esc(title)}</b><span>${esc(text)}</span></div>`;
@@ -239,7 +246,7 @@
     if (!raw) return items.push({ kind: "head", html: hello(T("Ask a question about your notes"), T("A short answer, and below it the passages of your notes it comes from.")) });
     if (!everything) return head(T("Reading the notes…"));
     if (a && a.state === "done") {
-      if (a.answer) items.push({ kind: "head", html: `<div class="sr-answer">${SVG_ICON.spark}<div>${answerHtml(a.answer)}</div></div>` });
+      if (a.answer) items.push({ kind: "head", html: `<div class="sr-answer"><div class="sr-top">${SVG_ICON.spark}<span>${esc(T("AI"))}</span></div><div class="sr-block">${answerHtml(a.picks[0].note.path, a.answer)}</div></div>` });
       head(a.picks.length ? T("From your notes") : T("No passage answers that"));
       items.push(...a.picks.map((f, k) => blockRow(f, k + 1)));
       return;
@@ -259,7 +266,7 @@
     abort = new AbortController();
     return fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
       method: "POST", signal: abort.signal, headers: { "Content-Type": "application/json", "x-goog-api-key": webKey() },
-      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0, maxOutputTokens: 900, thinkingConfig: { thinkingLevel: "minimal" } } }),
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0, maxOutputTokens: 1500, thinkingConfig: { thinkingLevel: "minimal" } } }),
     }).then(async (res) => {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error("Gemini: " + String((data.error || {}).message || res.status).slice(0, 160));
