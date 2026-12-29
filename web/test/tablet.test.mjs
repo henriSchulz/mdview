@@ -613,3 +613,20 @@ test("not an iPad, or a narrow window: nothing of the iPad's layout", async () =
 });
 
 test("nothing was refused or thrown along the way", () => { assert.deepEqual(problems.filter((p) => !/favicon|Failed to load resource/.test(p)), []); });
+
+test("an iPad: the zoom into a note starts once the note is painted, not before (#72)", async () => {
+  const d = await device("ipad-zoom"), p = d.page;
+  await open(d);
+  await tap(d, "#ipad-nav .ip-all");
+  const states = await p.evaluate(() => new Promise((done) => {
+    const orig = Element.prototype.animate;
+    Element.prototype.animate = function (k, o) {
+      const a = orig.call(this, k, o);
+      if (this.id === "content") { Element.prototype.animate = orig; setTimeout(() => { const first = a.playState; setTimeout(() => done([first, a.playState]), 200); }, 0); }
+      return a;
+    };
+    [...document.querySelectorAll("#overview .ov-item")].find((t) => t.dataset.path.endsWith("Second note.md")).click();
+  }));
+  assert.deepEqual(states, ["paused", "running"], "held until the note's first frame is there, then it moves");
+  await d.context.close();
+});

@@ -188,6 +188,9 @@
     /* from a tile (r: where its sheet stood) into the note: All Notes goes back into the tile, the
      * note comes out of it once it is there (a note that is still on its way is waited for) */
     let coming = null;
+    /* A movement starts once what it moves is painted (#72): the first frame after a note is drawn takes long, and an animation
+     * begun before it came into sight a good way along — the note jumped out of its tile. (One cancelled meanwhile stays so.) */
+    const painted = (a) => { a.pause(); requestAnimationFrame(() => requestAnimationFrame(() => { if (a.playState === "paused") a.play(); })); return a; };
     function toNote(tile, open = true) {
       const r = sheetOf(tile) && sheetOf(tile).getBoundingClientRect();
       const path = tile && tile.dataset.path;
@@ -195,14 +198,14 @@
       if (!r || still()) { if (hidden) { hidden.cancel(); hidden = null; } return; }
       const ov = overview(), dur = ms("--spring-smooth-dur");
       const col0 = column(), L0 = col0 && lay(col0, r);
-      if (L0) { ov.style.transformOrigin = L0.ovOrigin; ov.animate([{ transform: "none", opacity: 1 }, { transform: L0.from, opacity: 0 }], { duration: dur * 0.8, easing: spring() }); }
+      if (L0) { ov.style.transformOrigin = L0.ovOrigin; painted(ov.animate([{ transform: "none", opacity: 1 }, { transform: L0.from, opacity: 0 }], { duration: dur * 0.8, easing: spring() })); }
       const grow = () => {
         const col = column();
         if (hidden) { hidden.cancel(); hidden = null; }
         if (!col) return;
         const L = lay(col, r);
         col.style.transformOrigin = L.origin;
-        col.animate([{ transform: L.to, opacity: 0 }, { opacity: 1, offset: 0.35 }, { transform: "none", opacity: 1 }], { duration: dur, easing: spring() }).finished.then(titled, titled);
+        painted(col.animate([{ transform: L.to, opacity: 0 }, { opacity: 1, offset: 0.35 }, { transform: "none", opacity: 1 }], { duration: dur, easing: spring() })).finished.then(titled, titled);
       };
       if (!path || (P.current && (P.current.path === path || P.current.real === path))) return grow();
       // a note of its own: the old one stays out of sight until the new one is drawn
