@@ -173,7 +173,7 @@ impl Talker {
             let body = json!({
                 "systemInstruction": { "parts": [{ "text": SYSTEM }] },
                 "contents": [{ "role": "user", "parts": [{ "text": prompt }] }],
-                "generationConfig": { "temperature": 0, "maxOutputTokens": 400, "thinkingConfig": { "thinkingLevel": "minimal" } },
+                "generationConfig": { "temperature": 0, "maxOutputTokens": 900, "thinkingConfig": { "thinkingLevel": "minimal" } },
             });
             let url = format!("https://{AI_HOST}/v1beta/models/{AI_MODEL}:generateContent");
             let sent = ureq::AgentBuilder::new().timeout(Duration::from_secs(30)).build()

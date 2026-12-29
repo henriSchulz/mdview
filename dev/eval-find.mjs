@@ -35,8 +35,8 @@ for (const x of questions) {
     let t = Date.now();
     const extra = P.rank.wordsIn(await ask(P.rank.wordsPrompt(x.q)));
     const found = P.rank.rank(notes, x.q, { extra });
-    const picks = P.rank.picksIn(await ask(P.rank.pickPrompt(x.q, found)), found);
-    Object.assign(row, { expanded: where(x, found), picked: where(x, picks), seconds: (Date.now() - t) / 1000, chars: P.rank.pickPrompt(x.q, found).length });
+    const { picks, answer } = P.rank.replyIn(await ask(P.rank.pickPrompt(x.q, found)), found);
+    Object.assign(row, { expanded: where(x, found), picked: where(x, picks), seconds: (Date.now() - t) / 1000, chars: P.rank.pickPrompt(x.q, found).length, answer });
   }
   rows.push(row);
   console.log(JSON.stringify(row));
