@@ -112,6 +112,9 @@ test("a notebook is made from the sidebar's menu: pages of paper, the paper chos
   await page.click('#board .bd-actions [data-do="page"]');
   assert.equal((await book()).pages, 4);
   const items = await page.evaluate(() => MdBoard.state().items);
+  // (the view stands at the new page's top: down to its foot first)
+  await page.mouse.move(640, 450);
+  await until(async () => { if (await page.evaluate(() => document.querySelector("#board .bd-addpage").getBoundingClientRect().bottom < innerHeight - 100)) return true; await page.mouse.wheel(0, 400); return false; }, "the way to a page more scrolled into the window");
   await page.click("#board .bd-addpage");
   assert.equal((await book()).pages, 5);
   assert.equal(await page.evaluate(() => MdBoard.state().items), items, "no stroke begun on it");

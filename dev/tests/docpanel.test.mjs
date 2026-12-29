@@ -65,14 +65,15 @@ test("what was written is read again", () => {
 
 test("how a note says it wants to be shown: one of the grounds, and one of four widths", () => {
   const P = w.MdPage, look = (props) => ({ ...P.docLook(props) });
-  assert.deepEqual(look(null), { background: "", width: "normal" });
-  assert.deepEqual(look({ background: "Blue ", width: "Wide" }), { background: "blue", width: "wide" });
-  assert.deepEqual(look({ width: "narrow" }), { background: "", width: "narrow" });
-  assert.deepEqual(look({ width: "full" }), { background: "", width: "full" });
-  assert.deepEqual(look({ width: "huge" }), { background: "", width: "normal" });
-  assert.deepEqual(look({ background: "Blue ", wide: true }), { background: "blue", width: "wide" }); // (as it was written before)
-  assert.deepEqual(look({ background: "grey", wide: "yes" }), { background: "gray", width: "normal" });
-  assert.deepEqual(look({ background: "#ff0000" }), { background: "", width: "normal" });
-  assert.deepEqual(look({ background: ["dots"], wide: 1 }), { background: "", width: "normal" });
+  assert.deepEqual(look(null), { background: "", width: "normal", top: false });
+  assert.deepEqual(look({ background: "Blue ", width: "Wide" }), { background: "blue", width: "wide", top: false });
+  assert.deepEqual(look({ width: "narrow", top: false }), { background: "", width: "narrow", top: false });
+  assert.deepEqual(look({ width: "full", top: false }), { background: "", width: "full", top: false });
+  assert.deepEqual(look({ width: "huge" }), { background: "", width: "normal", top: false });
+  assert.deepEqual(look({ background: "Blue ", wide: true }), { background: "blue", width: "wide", top: false }); // (as it was written before)
+  assert.deepEqual(look({ background: "grey", wide: "yes" }), { background: "gray", width: "normal", top: false });
+  assert.deepEqual(look({ background: "#ff0000" }), { background: "", width: "normal", top: false });
+  assert.deepEqual(look({ background: ["dots"], wide: 1 }), { background: "", width: "normal", top: false });
   assert.deepEqual([...doc.BACKGROUNDS], ["gray", "red", "orange", "yellow", "green", "cyan", "blue", "magenta", "dots", "grid", "lines"]);
+  assert.deepEqual(look({ top: true }), { background: "", width: "normal", top: true });
 });

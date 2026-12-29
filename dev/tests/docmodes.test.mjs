@@ -34,7 +34,7 @@ const saves = (posts) => posts.filter((m) => m.type === "save");
 // (Henri, 2026-11-19: "dieses menu soll auch in der readonly ansicht da sein" — the rail, until then the active mode's alone)
 test("read: the rail stands beside the reading view, Insert and Format dimmed, and opens the panel at Style", async () => {
   const { w, body, panel } = await page(HEAD + BODY, "read");
-  assert.equal(body.dataset.view, "read");
+  assert.equal(body.dataset.view || "read", "read"); // (no view said yet is reading: active/panel.js)
   assert.ok(body.hasAttribute("data-rail"), "the rail is there");
   const off = [...panel.rail.querySelectorAll(".rp-tab")].filter((b) => b.disabled).map((b) => b.dataset.tab);
   assert.deepEqual(off, ["insert", "format"]);

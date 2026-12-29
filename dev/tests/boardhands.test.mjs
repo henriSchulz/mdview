@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 function hands() {
-  const w = { MdBoard: {}, performance, setTimeout, clearTimeout, requestAnimationFrame: () => 0, cancelAnimationFrame: () => {}, matchMedia: () => ({ matches: false }) };
+  const w = { MdBoard: {}, performance, setTimeout, clearTimeout, requestAnimationFrame: () => 0, cancelAnimationFrame: () => {}, matchMedia: () => ({ matches: false }), navigator: { platform: "" }, addEventListener() {} };
   w.window = w;
   vm.createContext(w);
   vm.runInContext(readFileSync(new URL("../../board/pointer.js", import.meta.url), "utf8"), w);
