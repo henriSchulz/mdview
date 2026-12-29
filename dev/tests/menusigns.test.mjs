@@ -96,3 +96,11 @@ test("a whiteboard's right click and the formatting bar's styles: every name the
   assert.ok(bar.length >= 8, bar.join(", "));
   assert.deepEqual(bar.filter((k) => !A.menu.signOf({ id: k })), []);
 });
+
+test("the way back is an arrow, and a whiteboard's \"to back\" has a sign of its own (#62)", () => {
+  // (one name twice in the icons: the later one took the toolbar's arrow)
+  const icons = w.MdPage.SVG_ICON;
+  assert.match(icons.back, /M19 12H5/);
+  assert.match(icons.toBack, /<rect/);
+  assert.equal(w.MdView.core.sign("board.toBack"), w.MdPage.ICON.toBack);
+});
