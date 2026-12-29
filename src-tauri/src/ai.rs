@@ -161,6 +161,40 @@ impl Talker {
         }
     }
 
+    /// The AI search's two questions (viewer/search.js): to Gemini where there is a key — a second or so —, else to claude.
+    pub fn find(&self, label: String, id: Value, prompt: String, model: String) {
+        const SYSTEM: &str = "Answer exactly as the message asks, with nothing else.";
+        let Some(key) = ai_key().filter(|_| std::env::var_os("MDVIEW_TALK_FAKE").is_none()) else {
+            return self.ask(Talk { label, id, channel: "find".into(), system: SYSTEM.into(), prompt, model, attach: Vec::new(), pictures: Vec::new(), effort: "low" });
+        };
+        self.stop(&label, "find");
+        let tx = self.tx.clone();
+        std::thread::spawn(move || {
+            let body = json!({
+                "systemInstruction": { "parts": [{ "text": SYSTEM }] },
+                "contents": [{ "role": "user", "parts": [{ "text": prompt }] }],
+                "generationConfig": { "temperature": 0, "maxOutputTokens": 400, "thinkingConfig": { "thinkingLevel": "minimal" } },
+            });
+            let url = format!("https://{AI_HOST}/v1beta/models/{AI_MODEL}:generateContent");
+            let sent = ureq::AgentBuilder::new().timeout(Duration::from_secs(30)).build()
+                .post(&url).set("Content-Type", "application/json").set("x-goog-api-key", &key).send_string(&body.to_string());
+            let said = match sent {
+                Ok(res) => res.into_string().map_err(|e| e.to_string()),
+                Err(ureq::Error::Status(status, res)) => Err(res.into_string().unwrap_or_else(|_| status.to_string())),
+                Err(e) => Err(e.to_string()),
+            };
+            let (text, error) = match said {
+                Ok(raw) => {
+                    let data: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
+                    let parts = data["candidates"][0]["content"]["parts"].as_array().cloned().unwrap_or_default();
+                    (Some(parts.iter().filter_map(|p| p["text"].as_str()).collect()), None)
+                }
+                Err(e) => (None, Some(format!("Gemini: {}", e.chars().take(200).collect::<String>()))),
+            };
+            let _ = tx.send(Event::AiDone { label, id, text, error });
+        });
+    }
+
     pub fn ask(&self, t: Talk) {
         self.stop(&t.label, &t.channel);
         let mine = self.turn.fetch_add(1, Ordering::SeqCst) + 1;

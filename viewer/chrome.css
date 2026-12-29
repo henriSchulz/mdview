@@ -186,6 +186,10 @@ body[data-mode="dark"] .seg-thumb { background: color-mix(in srgb, var(--fg) 18%
   border-radius: var(--radius-pill);
 }
 #findbar .tb { border-radius: var(--radius-pill); }
+/* what counts as a match (chrome.js: matchButtons), in Find and in Search: two signs set as text */
+:is(#findbar, #search) .tb-match { flex: none; font: 500 12px/1 var(--ui); color: var(--fg2); }
+:is(#findbar, #search) .tb-match.tb-word { text-decoration: underline; text-underline-offset: 3px; }
+:is(#findbar, #search) .tb-match[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-text); }
 .find-icon { display: inline-flex; color: var(--fg2); }
 .find-icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 #find-input {
@@ -346,6 +350,15 @@ body[data-sidebar="open"] #search[data-open] { left: var(--sb-w); width: min(900
 #search .sr-field > svg { flex: none; width: 20px; height: 20px; color: var(--fg2); }
 #search .sr-field > .sf { flex: none; color: var(--fg2); font-size: 18px; }
 #search .sr-field input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: inherit; font: 400 20px/1.2 var(--ui); caret-color: var(--accent); }
+#search .sr-field .tb-match { width: 26px; height: 26px; border: 0; padding: 0; border-radius: var(--radius-chip, 7px); background: none; cursor: default; }
+#search .sr-field .tb-match[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+#search .sr-seg button[hidden], #search[data-ai-scope] .tb-match { display: none; }
+#search .sr-go { flex: none; border: 0; padding: 3px 10px; border-radius: var(--radius-chip, 7px); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); font: 500 12px var(--ui); cursor: default; }
+#search.sr-empty .sr-go { display: none; }
+#search .sr-key { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 8px; font: 400 13px/1.45 var(--ui); }
+#search .sr-key p { margin: 0; color: var(--fg2); }
+#search .sr-key input { width: 100%; box-sizing: border-box; padding: 5px 8px; border: 0.5px solid var(--line); border-radius: var(--radius-chip, 7px); background: transparent; color: inherit; font: 400 13px var(--ui); }
+#search .sr-key button { border: 0; padding: 4px 12px; border-radius: var(--radius-chip, 7px); background: var(--accent); color: var(--on-accent, #fff); font: 500 12px var(--ui); }
 #search .sr-field input::placeholder { color: var(--fg2); }
 #search .sr-seg { flex: none; display: flex; gap: 1px; padding: 2px; border-radius: var(--radius-chip, 7px); background: color-mix(in srgb, var(--fg) 7%, transparent); font-size: 12px; font-weight: 500; }
 #search .sr-seg button { border: 0; background: none; color: var(--fg2); font: inherit; padding: 3px 10px; border-radius: calc(var(--radius-chip, 7px) - 2px); cursor: default; white-space: nowrap; }

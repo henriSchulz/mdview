@@ -15,7 +15,7 @@ enum Page {
         "viewer/prep.js", "viewer/render.js", "viewer/chrome.js", "viewer/editor.js", "viewer/trail.js",
         "viewer/modes.js", "viewer/sidebar.js", "viewer/menus.js", "viewer/drawer.js", "viewer/tabs.js",
         "viewer/toolbar.js", "viewer/split.js", "viewer/twin.js", "viewer/touch.js", "viewer/tablet.js",
-        "viewer/tour.js", "viewer/search.js", "viewer.js", "overview.js", "viewer/meter.js",
+        "viewer/tour.js", "viewer/rank.js", "viewer/search.js", "viewer.js", "overview.js", "viewer/meter.js",
     ]
     static let styles = ["page", "text", "code", "blocks", "pages", "editor", "chrome", "sidebar", "tabs",
                          "menus", "narrow", "layouts", "split", "twin", "tablet", "meter", "roles", "look"]

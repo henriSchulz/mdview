@@ -95,6 +95,27 @@
 
   /* A note's title: its first heading of the first level, outside the properties at its head and
    * outside code; with what marks it up taken away. */
+  /* Search (viewer/search.js), as the desktop's shell has it (search.rs): the notes [{ path, text }] whose name or text has
+   * every word of q, the best first. → { notes (no more than 60), found } */
+  function searchNotes(notes, q, { exact = false, word = false } = {}) {
+    const cased = (s) => (exact ? s : s.toLowerCase());
+    const words = String(q).split('"').flatMap((part, i) => (i % 2 ? [part.trim()] : part.split(/\s+/))).filter(Boolean).map(cased);
+    if (!words.length) return { notes: [], found: 0 };
+    const often = (hay, w) => {
+      const e = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), edge = "[\\p{L}\\p{N}_]", inWord = new RegExp(edge, "u");
+      const re = word ? (inWord.test(w[0]) ? `(?<!${edge})` : "") + e + (inWord.test(w[w.length - 1]) ? `(?!${edge})` : "") : e;
+      return (hay.match(new RegExp(re, "gu")) || []).length;
+    };
+    const hits = [];
+    for (const n of notes) {
+      const name = cased(n.path.replace(/^.*\//, "").replace(/\.[^.]*$/, "")), text = cased(n.text);
+      const named = words.map((w) => often(name, w)), counts = words.map((w) => often(text, w));
+      if (words.every((w, i) => named[i] || counts[i])) hits.push({ n, score: named.filter(Boolean).length * 10000 + Math.min(9999, counts.reduce((a, c) => a + c, 0)) });
+    }
+    hits.sort((a, b) => b.score - a.score);
+    return { notes: hits.slice(0, 60).map((h) => h.n), found: hits.length };
+  }
+
   function noteTitle(text) {
     const lines = text.slice(0, 16 * 1024).split(/\r?\n/);
     let start = 0;
@@ -489,5 +510,5 @@
     return { parts };
   }
 
-  root.MdWebCore = { FOLDERS, looksOf, looksText, lookSet, looksMoved, HIDDEN, hiddenOf, hiddenText, hiddenMoved, nameParts, freeName, isNotebook, ATTACH, attachOf, attachText, mentions, KEPT, foundIn, cleanName, titleName, toggleTask, subject, merge3, MD_EXT, nameOf, dirOf, extOf, stemOf, kindOf, isMd, naturalCmp, shown, buildTree, noteTop, notesOf, noteTitle, resolver, wikiTargets, pdfBacklinks, SHARES, sharesOf, sharesText, shareOf, linkPath, tabs };
+  root.MdWebCore = { FOLDERS, looksOf, looksText, lookSet, looksMoved, HIDDEN, hiddenOf, hiddenText, hiddenMoved, nameParts, freeName, isNotebook, ATTACH, attachOf, attachText, mentions, KEPT, foundIn, cleanName, titleName, toggleTask, subject, merge3, MD_EXT, nameOf, dirOf, extOf, stemOf, kindOf, isMd, naturalCmp, shown, buildTree, noteTop, notesOf, searchNotes, noteTitle, resolver, wikiTargets, pdfBacklinks, SHARES, sharesOf, sharesText, shareOf, linkPath, tabs };
 })(typeof window !== "undefined" ? window : globalThis);

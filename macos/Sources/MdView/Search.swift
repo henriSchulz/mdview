@@ -28,36 +28,46 @@ enum SearchCache {
     private static var kept: [String: Kept] = [:]
 
     /// The words asked for, in small letters: split at spaces, what stands in "quotes" one word.
-    static func words(_ q: String) -> [String] {
+    static func words(_ q: String, exact: Bool = false) -> [String] {
+        let cased = { (w: String) in exact ? w : w.lowercased() }
         var out: [String] = []
         for (i, part) in q.components(separatedBy: "\"").enumerated() {
             if i % 2 == 1 {
-                let w = part.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                let w = cased(part.trimmingCharacters(in: .whitespacesAndNewlines))
                 if !w.isEmpty { out.append(w) }
             } else {
-                out += part.split(whereSeparator: { $0.isWhitespace }).map { $0.lowercased() }
+                out += part.split(whereSeparator: { $0.isWhitespace }).map { cased(String($0)) }
             }
         }
         return out
-    }
-
-    private static func count(_ hay: NSString, _ w: String) -> Int {
-        var n = 0, from = 0
-        while from < hay.length {
-            let r = hay.range(of: w, options: [], range: NSRange(location: from, length: hay.length - from))
-            if r.location == NSNotFound { break }
-            n += 1
-            from = r.location + max(r.length, 1)
-        }
-        return n
     }
 
     /// The notes among `paths` (the window's own) that have every word — in the name or anywhere in the text, not
     /// necessarily in one block — the best first: words in the name, then how often the words stand in it, then the
     /// newest. Also how many were found in all. Nothing asked: every note is read into what is kept (the page asks
     /// so when Search opens), and none is handed over.
-    static func search(_ paths: [String], _ q: String) -> ([[String: Any]], Int) {
-        let words = words(q)
+    /// Every note with its text (the AI search chooses among their blocks itself: viewer/rank.js).
+    static func all(_ paths: [String]) -> ([[String: Any]], Int) {
+        let notes: [[String: Any]] = paths.filter { Lib.isMd($0) }.compactMap { p in Lib.read(p, limit: read).map { ["path": p, "text": $0] } }
+        return (notes, notes.count)
+    }
+
+    /// How often w stands in hay; `word`: only where it is a whole word (search.rs: often_in).
+    static func often(_ hay: NSString, _ w: String, _ word: Bool) -> Int {
+        let part = { (i: Int) -> Bool in i >= 0 && i < hay.length && (UnicodeScalar(hay.character(at: i)).map { CharacterSet.alphanumerics.contains($0) || $0 == "_" } ?? false) }
+        let len = (w as NSString).length
+        let inWord = { (c: Character?) -> Bool in c.map { $0.isLetter || $0.isNumber || $0 == "_" } ?? false }
+        var n = 0, at = 0
+        while at < hay.length {
+            let r = hay.range(of: w, options: .literal, range: NSRange(location: at, length: hay.length - at))
+            if r.location == NSNotFound { break }
+            if word && ((inWord(w.first) && part(r.location - 1)) || (inWord(w.last) && part(r.location + len))) { at = r.location + 1 } else { n += 1; at = r.location + len }
+        }
+        return n
+    }
+
+    static func search(_ paths: [String], _ q: String, exact: Bool = false, word: Bool = false) -> ([[String: Any]], Int) {
+        let words = words(q, exact: exact)
         var hits: [(score: Int, mtime: Double, i: Int, hit: [String: Any])] = []
         for (i, p) in paths.enumerated() where Lib.isMd(p) {
             guard Lib.exists(p) else { continue }
@@ -68,11 +78,13 @@ enum SearchCache {
             }
             if words.isEmpty { continue }
             let k = kept[p]!
-            let name = ((Lib.name(p) as NSString).deletingPathExtension).lowercased()
-            let nameNS = name as NSString
-            if !words.allSatisfy({ nameNS.range(of: $0).location != NSNotFound || k.low.range(of: $0).location != NSNotFound }) { continue }
-            let inName = words.filter { nameNS.range(of: $0).location != NSNotFound }.count
-            let often = words.reduce(0) { $0 + count(k.low, $1) }
+            let base = (Lib.name(p) as NSString).deletingPathExtension
+            let name = (exact ? base : base.lowercased()) as NSString
+            let text = exact ? k.text as NSString : k.low
+            let named = words.map { Self.often(name, $0, word) > 0 }, counts = words.map { Self.often(text, $0, word) }
+            if !zip(named, counts).allSatisfy({ $0 || $1 > 0 }) { continue }
+            let inName = named.filter { $0 }.count
+            let often = counts.reduce(0, +)
             hits.append((inName * 10_000 + min(often, 9_999), mtime, i, ["path": p, "text": k.text, "mtime": mtime]))
         }
         let found = hits.count
@@ -86,7 +98,7 @@ extension NoteWindow {
         let str = { (k: String) in msg[k] as? String ?? "" }
         let id: Any = msg["id"] ?? NSNull()
         switch type {
-        case "search": search(str("q"), id)
+        case "search": search(str("q"), id, all: truthy(msg["all"]), exact: truthy(msg["exact"]), word: truthy(msg["word"]))
         case "previews": sendPreviews(msg["paths"])
         case "note-read": noteRead(str("path"), id)
         case "note-save": noteSave(str("path"), msg["text"] as? String, id)
@@ -109,10 +121,10 @@ extension NoteWindow {
     }
 
     /// The notes of this window's folder that have every word, with their text (the page takes each apart into blocks).
-    func search(_ q: String, _ id: Any) {
+    func search(_ q: String, _ id: Any, all: Bool = false, exact: Bool = false, word: Bool = false) {
         let paths = Array(notePaths)
         SearchCache.queue.async { [weak self] in
-            let (notes, found) = SearchCache.search(paths, q)
+            let (notes, found) = all ? SearchCache.all(paths) : SearchCache.search(paths, q, exact: exact, word: word)
             DispatchQueue.main.async { self?.js("MdView.searchResults", [id, ["notes": notes, "found": found]]) }
         }
     }

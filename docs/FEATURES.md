@@ -1683,7 +1683,9 @@ the same, without an issue.
 
 ## Finding
 
-- **Find in the note**: `Ctrl+F` or `/` (when not typing); `Enter` / `Shift+Enter` next and previous.
+- **Find in the note**: `Ctrl+F` or `/` (when not typing); `Enter` / `Shift+Enter` next and previous. Two buttons in
+  the bar, **Match case** (`Aa`, `Alt+C`) and **Whole word** (`ab`, `Alt+W`): the same two, and the same choice, stand in
+  Search's field; it holds while the window is open.
 - **Outline**: `Ctrl+Shift+O` — the note's headings, a click goes there.
 
 ## The tour
@@ -1880,16 +1882,25 @@ is typed (the ones opened last first), the headings of the note on screen that h
 assistant*, *Find in this note*; `↑` `↓` choose, `Enter` opens, `Ctrl+Enter` in a new tab, `Esc` closes. The search in
 the toolbar opens it; `Ctrl+F` is still find in the note.
 
-**Search** (Henri, 2026-11-11, proposal 2 of `dev/search-lab.html`): in a folder window of the application, in every look,
+**Search** (Henri, 2026-11-11, proposal 2 of `dev/search-lab.html`): in a folder window of the application and in the web app, in every look,
 `Ctrl+K` (outside a text field) and the island's search open Search in place of Go to — every note of the folder, as a
 whole or by its blocks. A wide panel in the middle of the room beside the sidebar: the field, and **All · Notes · Blocks**
 (`Tab`, `Shift+Tab`); under it the results at the left, each in two lines, and at the right the note itself, scrolled to
 what was found, the block outlined and the words marked. A note is found when its name or its text has every word
 (anywhere in it); a block — a heading, a paragraph, an item of a list, a task, code, a formula, a quote or callout, a
 table — when it has every word itself, the note and the heading it stands under above it. Words are split at spaces;
-"words in quotes" are one; small and capital letters are the same. *All* shows the first five notes, then the blocks,
+"words in quotes" are one; small and capital letters are the same unless **Match case** is on, and with **Whole word** a
+word found inside a longer one does not count. *All* shows the first five notes, then the blocks,
 then what Go to offers (*New Note “…”*, *Find “…” in this note*, *Ask the assistant*); with nothing typed, the notes opened
 last. `↑` `↓` go through them (the note at the right follows, nothing opens); `Enter` or a click opens the note at the
 block, `Ctrl+Enter` in a new tab; a block of the note on screen is only scrolled to. `Esc` or a press beside it closes it.
-The words of a note's name as its first heading are the note, not a block of it. The browser and a window of a single
-note keep Go to.
+The words of a note's name as its first heading are the note, not a block of it.
+
+**Search with AI** (issue #71): a fourth choice, **AI**, beside All · Notes · Blocks (also the command *Search with AI:
+“…”* under All). A question is typed; while typing, the blocks closest to it by their words are listed (BM25, in the
+page; nothing is sent). `Enter` asks a model twice: for a few more words to look for, then which of the 40 best blocks
+(each with the line before and after it) answer. Listed are the notes' own blocks, at most eight, the best first —
+the model writes no text; **Open in note** (or `Enter`) goes to the block. In the application: Gemini where a
+`GEMINI_API_KEY` is set, else the `claude` command (nothing of it where AI is turned off). In the web app: Gemini with
+the reader's own key, asked for in the panel and kept in that browser; the question and the chosen passages go to
+Google. How well it finds is measured with `dev/eval-find.mjs` over one's own notes and questions. The web app has Search too, over the texts of the repository's notes; a window of a single note keeps Go to.

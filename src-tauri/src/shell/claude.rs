@@ -22,10 +22,16 @@ impl Win {
             "ai-ask" => {
                 let prefs = app.prefs();
                 let (channel, id) = (text_of("channel").to_string(), msg["id"].clone());
-                if prefs.get("aiOn") == Some(&Value::Bool(false)) || !matches!(channel.as_str(), "transform" | "chat" | "board" | "improve") {
+                if prefs.get("aiOn") == Some(&Value::Bool(false)) || !matches!(channel.as_str(), "transform" | "chat" | "board" | "improve" | "find") {
                     return self.js("MdView.aiDone", &[id, Value::Null, json!("AI is turned off in the settings")]);
                 }
                 let model = prefs.get("aiClaude").and_then(Value::as_str).filter(|m| (2..=60).contains(&m.len()) && m.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))).unwrap_or("").to_string();
+                // the AI search (viewer/search.js): the page words the question; Gemini where there is a key, else claude
+                if channel == "find" {
+                    let prompt = take(text_of("prompt"), 60_000);
+                    app.talker.find(self.label.clone(), id, prompt, if model.is_empty() { "haiku".to_string() } else { model });
+                    return;
+                }
                 let (name, note) = (take(text_of("name"), 200), take(text_of("note"), 120_000));
                 let whole = if note.trim().is_empty() { String::new() } else { format!("The note{}:\n<note>\n{note}\n</note>\n\n", if name.is_empty() { String::new() } else { format!(" “{name}”") }) };
                 // (a whiteboard open: what is on it, as board/claude.js tells it — for the board's own question and for the chat)

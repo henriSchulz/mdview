@@ -105,7 +105,8 @@ impl Win {
                 }
             }
             "note" => self.open_note(app, text_of("path"), truthy(&msg["tab"]), msg["fragment"].as_str().filter(|f| !f.is_empty()).map(String::from)),
-            "search" => self.search(text_of("q"), &msg["id"]),
+            "search" if truthy(&msg["all"]) => self.search_all(&msg["id"]),
+            "search" => self.search(text_of("q"), crate::search::Matching { exact: truthy(&msg["exact"]), word: truthy(&msg["word"]) }, &msg["id"]),
             "resolve" => {
                 // a link written after the note was read: where it points
                 let target = text_of("target");

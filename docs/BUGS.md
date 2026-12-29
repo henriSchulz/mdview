@@ -824,6 +824,9 @@ app itself. Where what is in the code: [`MAP.md`](MAP.md).
     „seitenleiste bleibt offen wenn man whiteboard öffnet und ist nicht wieder schließbar, soll automatisch schließen“).
     The card is out while the board is open and comes back as the page's card stands when it is left (`NativeSidebar.again`
     from board-open). No `gh` on the Mac: not filed as an issue. Check: `SidebarNativeTests.testAWhiteboardTakesTheCardAway`.
+    A press "beside" a popup is told by that popup's own attribute, never by a test that also counts another: Go to's
+    handler asked `palOpen()`, which is true for Search too, and a click in Search closed it before the row was reached
+    (found 2026-12-29). Check: `dev/tests/search.test.mjs` (a press in Search).
 
 ### Touch (iPad)
 

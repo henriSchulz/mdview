@@ -138,3 +138,90 @@ test("in the browser Ctrl+K stays Go to: nothing is asked of a host that has no 
   assert.ok(!box.hasAttribute("data-open"));
   assert.equal(posted.filter((m) => m.type === "search").length, 0);
 });
+
+test("Match case and Whole word (#70): Search asks the shell with them and counts only such matches", async () => {
+  const { w, P, posted, box } = await page();
+  P.openSearch();
+  const press = (k) => box.querySelector(`[data-match=${k}]`).dispatchEvent(new w.MouseEvent("mousedown", { bubbles: true }));
+  const text = "# T\n\nuniform here.\n\nUniform there.\n\nnonuniform too.\n";
+  const answer = { notes: [{ path: "/x/dini.md", text, mtime: 1 }], found: 1 };
+  const subs = () => rows(box).slice(rows(box).indexOf("# Blocks") + 1, rows(box).indexOf("# Commands"));
+  await ask(w, posted, "uniform", answer);
+  assert.equal(subs().length, 3);
+  press("exact"); press("word");
+  assert.equal(box.querySelector("[data-match=word]").getAttribute("aria-pressed"), "true");
+  await ask(w, posted, "uniform", answer);
+  const asked = posted.filter((m) => m.type === "search").pop();
+  assert.deepEqual([asked.exact, asked.word], [true, true]);
+  assert.deepEqual(subs(), ["dini › T uniform here."]);
+  assert.equal(w.document.querySelector("#findbar [data-match=exact]").getAttribute("aria-pressed"), "true"); // (one choice for both)
+});
+
+test("Match case and Whole word (#70) in Find: a word cut into several text nodes is still one word", async () => {
+  const { w, P } = await page(false);
+  w.Range.prototype.getBoundingClientRect = () => ({ top: 100, bottom: 110 });
+  w.MdView.render({ name: "a.md", path: "/x/a.md", text: "# A\n\nmake Make cmake make**file**\n", links: {}, base: "file:///x/" });
+  await sleep(30);
+  P.openFind();
+  P.findInput.value = "make";
+  const count = () => { P.runFind("make"); return w.document.getElementById("find-count").textContent; };
+  assert.equal(count(), "1 of 4");
+  P.setMatch("word", true);
+  assert.equal(count(), "1 of 2");
+  P.setMatch("exact", true);
+  assert.equal(count(), "1 of 1");
+});
+
+test("a press in Search does not close it: a result is opened by a click (Go to's press-beside took it for itself)", async () => {
+  const { w, P, posted, box } = await page();
+  P.openSearch();
+  await ask(w, posted, "uniform", { notes: [{ path: "/x/dini.md", text: NOTE, mtime: 2 }], found: 1 });
+  const row = box.querySelector(".sr-row");
+  row.dispatchEvent(new w.MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+  assert.ok(box.hasAttribute("data-open"));
+  row.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  assert.equal(posted.filter((m) => m.type === "note").length, 1);
+});
+
+test("AI (#71): the blocks are chosen by their words, and Enter lists those the model names", async () => {
+  const { w, P, posted, box } = await page();
+  P.openSearch();
+  const tab = () => key(w, box.querySelector("input"), "Tab");
+  tab(); tab(); tab();
+  const all = posted.filter((m) => m.type === "search").pop();
+  assert.equal(all.all, true);
+  w.MdView.searchResults(all.id, { notes: [{ path: "/x/dini.md", text: "# Server\n\nStart it like this:\n\n```sh\nnpm run dev\n```\n\nSomething about bananas.\n" }], found: 1 });
+  const input = box.querySelector("input");
+  input.value = "how do I start the server?";
+  input.dispatchEvent(new w.Event("input", { bubbles: true }));
+  await sleep(150);
+  assert.ok(!posted.some((m) => m.type === "ai-ask"), "typing asks no model");
+  assert.ok(rows(box).some((r) => /npm run dev/.test(r)), "the command beside the words is a candidate: " + rows(box).join("|"));
+  key(w, input, "Enter");
+  const asked = () => posted.filter((m) => m.type === "ai-ask").pop();
+  assert.equal(asked().channel, "find");
+  w.MdView.aiDone(asked().id, 'Sure: ["npm"]', null);
+  await sleep(30);
+  const number = Number(/\[(\d+)\][^\[]*>> npm run dev/.exec(asked().prompt)[1]);
+  w.MdView.aiDone(asked().id, `[${number}, 99]`, null);
+  await sleep(30);
+  assert.deepEqual(rows(box), ["# Answers", "dini › Server npm run dev"]);
+  box.querySelector(".sr-go").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  const note = posted.filter((m) => m.type === "note").pop();
+  assert.equal(note.path, "/x/dini.md");
+  assert.match(note.fragment, /^\^line=\d+$/);
+});
+
+test("in the web app Ctrl+K opens Search, and AI asks for a key before anything goes out", async () => {
+  const posted = [];
+  const w = await loadPage([], (win) => { win.MdWeb = {}; win.MdHost = { post: (m) => posted.push(JSON.parse(m)) }; win.Element.prototype.scrollIntoView = () => {}; });
+  opened.push(w);
+  w.MdView.setFolder({ root: "/x", name: "x", tree: { name: "x", path: "/x", dirs: [], notes: [] } });
+  await sleep(50);
+  const P = w.MdPage, box = w.document.getElementById("search");
+  assert.ok(P.searchHere());
+  P.openSearch();
+  box.querySelector("[data-scope=ai]").dispatchEvent(new w.MouseEvent("mousedown", { bubbles: true }));
+  assert.ok(box.querySelector(".sr-key input"));
+  assert.ok(!posted.some((m) => m.all || m.type === "ai-ask"));
+});

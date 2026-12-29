@@ -1241,6 +1241,12 @@
       write(r, typeof was === "string" && was.includes("\r\n") ? text.replace(/\r?\n/g, "\r\n") : text);
       tell("noteSaved", id, null);
     },
+    // Search (viewer/search.js): the notes that have every word, or all of them (the AI search chooses among their blocks itself)
+    async search({ q, id, all, exact, word }) {
+      try { await loadAll(); } catch { /* (what is here is searched) */ }
+      const notes = every().filter((r) => C.isMd(r) && C.shown(r)).map((r) => ({ path: BASE + "/" + r, text: textNow(r), mtime: 0 })).filter((n) => n.text != null);
+      tell("searchResults", id, all ? { notes, found: notes.length } : C.searchNotes(notes, q, { exact, word }));
+    },
     async "note-read"({ path, id }) {
       try {
         path = where(path);

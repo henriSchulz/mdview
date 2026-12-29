@@ -16,27 +16,33 @@
   const { md } = P; // viewer/markdown.js
   const { stripFrontmatter, stripComments } = P; // viewer/prep.js
   const { scrollToFragment } = P; // viewer/render.js
+  const { matching, matchButtons, matchWatch, matchKey, setMatch, hitsIn } = P; // viewer/chrome.js
 
   const box = document.createElement("div");
   box.id = "search";
   box.className = "ui-popover surface";
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", T("Search"));
-  box.innerHTML = `<div class="sr-field">${ICON.search}<input type="text" spellcheck="false" autocomplete="off" placeholder="${esc(T("Search all notes"))}">` +
-    `<div class="sr-seg" role="tablist">${[["all", "All"], ["notes", "Notes"], ["blocks", "Blocks"]].map(([v, l]) => `<button type="button" role="tab" data-scope="${v}">${esc(T(l))}<i></i></button>`).join("")}</div></div>` +
-    `<div class="sr-body"><div class="sr-list" role="listbox"></div><div class="sr-peek"><div class="sr-doc"></div><div class="sr-foot"><span class="sr-where"></span><span class="sr-keys">↵ ${esc(T("open"))} · ⌃↵ ${esc(T("open in new tab"))} · ⇥ ${esc(T("All, Notes, Blocks"))}</span></div></div></div>`;
+  box.innerHTML = `<div class="sr-field">${ICON.search}<input type="text" spellcheck="false" autocomplete="off" placeholder="${esc(T("Search all notes"))}">` + matchButtons() +
+    `<div class="sr-seg" role="tablist">${[["all", "All"], ["notes", "Notes"], ["blocks", "Blocks"], ["ai", "AI"]].map(([v, l]) => `<button type="button" role="tab" data-scope="${v}">${esc(T(l))}<i></i></button>`).join("")}</div></div>` +
+    `<div class="sr-body"><div class="sr-list" role="listbox"></div><div class="sr-peek"><div class="sr-doc"></div><div class="sr-foot"><span class="sr-where"></span><button type="button" class="sr-go">${esc(T("Open in note"))}</button><span class="sr-keys">↵ ${esc(T("open"))} · ⌃↵ ${esc(T("open in new tab"))} · ⇥ ${esc(T("All, Notes, Blocks, AI"))}</span></div></div></div>`;
   document.body.appendChild(box);
   const input = box.querySelector("input"), list = box.querySelector(".sr-list"), peek = box.querySelector(".sr-doc"), where = box.querySelector(".sr-where");
 
   const S = { scope: "all", q: "", seq: 0, asked: 0, got: null, items: [], hl: 0, shown: "" };
   const shown = () => box.hasAttribute("data-open");
-  // where it is: a folder window on the desktop (the shell answers "search"; the browser's host does not: BUGS.md rule 55)
-  const here = () => DESKTOP && !!P.folder && !P.folder.quick;
+  // where it is: a folder window on the desktop, and the web app (its host answers "search" too)
+  const here = () => (DESKTOP || !!window.MdWeb) && !!P.folder && !P.folder.quick;
+  const aiHere = () => !DESKTOP || (window.MdPrefs || {}).aiOn !== false;
 
   // ---------------------------------------------------------------- what is asked, and the notes' blocks
-  // the words asked for, in small letters: split at spaces, what stands in "quotes" one word (search.rs: words)
-  const wordsOf = (q) => String(q).split('"').flatMap((part, i) => (i % 2 ? [part.trim()] : part.split(/\s+/))).map((w) => w.toLowerCase()).filter(Boolean);
-  const count = (hay, words) => words.reduce((a, w) => { let c = 0; for (let i = hay.indexOf(w); i >= 0; i = hay.indexOf(w, i + w.length)) c++; return a + c; }, 0);
+  // the words asked for, as typed: split at spaces, what stands in "quotes" one word (search.rs: words)
+  const wordsOf = (q) => String(q).split('"').flatMap((part, i) => (i % 2 ? [part.trim()] : part.split(/\s+/))).filter(Boolean);
+  const count = (hay, words) => words.reduce((a, w) => a + hitsIn(hay, w).length, 0);
+  const has = (hay, w) => hitsIn(hay, w).length > 0;
+  const hasAll = (hay, words) => words.every((w) => has(hay, w));
+  // the places of the words in a text: [from, to], in order
+  const places = (text, words) => words.flatMap((w) => hitsIn(text, w).map((i) => [i, i + w.length])).sort((a, b) => a[0] - b[0]);
 
   // A block's words as they read: the Markdown's marks taken off (a row's two lines)
   function plain(src, kind) {
@@ -62,7 +68,7 @@
       if (!t.map) return;
       const src = lines.slice(t.map[0], t.map[1]).join("\n"), words = plain(src, kind);
       if (!words) return;
-      blocks.push({ kind, done, line: t.map[0] + fm.offset, text: words, low: (kind === "code" ? src : words).toLowerCase(), head: kind === "heading" ? "" : head });
+      blocks.push({ kind, done, line: t.map[0] + fm.offset, text: words, hay: kind === "code" ? src : words, head: kind === "heading" ? "" : head });
       if (kind === "heading") head = words;
     };
     for (let i = 0; i < toks.length; i++) {
@@ -102,17 +108,13 @@
 
   // ---------------------------------------------------------------- the words marked
   function mark(text, words) {
-    const low = text.toLowerCase(), r = [];
-    for (const w of words) for (let i = low.indexOf(w); i >= 0; i = low.indexOf(w, i + w.length)) r.push([i, i + w.length]);
-    r.sort((a, b) => a[0] - b[0]);
     let out = "", at = 0;
-    for (const [a, b] of r) { if (a < at) continue; out += esc(text.slice(at, a)) + "<mark>" + esc(text.slice(a, b)) + "</mark>"; at = b; }
+    for (const [a, b] of places(text, words)) { if (a < at) continue; out += esc(text.slice(at, a)) + "<mark>" + esc(text.slice(a, b)) + "</mark>"; at = b; }
     return out + esc(text.slice(at));
   }
   // a line cut so that the first word found shows near its beginning
   function snippet(text, words, lead = 24) {
-    const low = text.toLowerCase();
-    const first = Math.min(...words.map((w) => { const i = low.indexOf(w); return i < 0 ? Infinity : i; }));
+    const found = places(text, words), first = found.length ? found[0][0] : Infinity;
     if (!isFinite(first) || first <= lead) return mark(text.slice(0, 400), words);
     const sp = text.lastIndexOf(" ", first - lead);
     return sp < 0 ? mark(text.slice(0, 400), words) : "…" + mark(text.slice(sp + 1, sp + 400), words);
@@ -126,10 +128,8 @@
     const walker = document.createTreeWalker(peek, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest(".katex, style, script, svg, mark") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
     let left = MARKS;
     for (let n = walker.nextNode(); n && left > 0; n = walker.nextNode()) {
-      const low = n.data.toLowerCase(), r = [];
-      for (const w of words) for (let i = low.indexOf(w); i >= 0; i = low.indexOf(w, i + w.length)) r.push([i, i + w.length]);
+      const r = places(n.data, words);
       if (!r.length) continue;
-      r.sort((a, b) => a[0] - b[0]);
       const parts = [];
       let at = 0;
       for (const [a, b] of r) { if (a < at || left <= 0) continue; parts.push(n.data.slice(at, a), [n.data.slice(a, b)]); at = b; left--; }
@@ -148,7 +148,8 @@
     const raw = input.value.trim(), words = wordsOf(raw), notes = folderNotes(), items = [];
     const head = (t) => items.push({ kind: "head", text: t });
     let nNotes = 0, nBlocks = 0;
-    if (!words.length) {
+    if (S.scope === "ai") buildAi(raw, notes, items, head);
+    else if (!words.length) {
       head(T("Recent"));
       [...notes.values()].sort((a, b) => b.opened - a.opened || b.mtime - a.mtime).slice(0, 10)
         .forEach((n) => items.push({ kind: "note", path: n.path, name: n.name, top: esc(n.name), sub: esc(n.dir || P.folder.name), line: -1 }));
@@ -157,12 +158,12 @@
       for (const n of S.got.notes) {
         const info = notes.get(n.path) || { name: nameOf(n.path), dir: "" };
         const own = info.name.toLowerCase(), titled = (b) => b.kind === "heading" && b.text.toLowerCase() === own; // (the note's name as its first heading: the note, not a block of it)
-        const all = blocksOf(n.path, n.text), mine = all.filter((b) => !titled(b) && words.every((w) => b.low.includes(w)));
-        const inName = words.filter((w) => info.name.toLowerCase().includes(w)).length;
-        const any = mine[0] || all.find((b) => words.some((w) => b.low.includes(w)));
+        const all = blocksOf(n.path, n.text), mine = all.filter((b) => !titled(b) && hasAll(b.hay, words));
+        const inName = words.filter((w) => has(info.name, w)).length;
+        const any = mine[0] || all.find((b) => words.some((w) => has(b.hay, w)));
         found.push({ kind: "note", path: n.path, name: info.name, line: any ? any.line : -1, text: n.text, top: mark(info.name, words),
-          sub: inName || !any ? esc([info.dir, T(count(n.text.toLowerCase(), words) === 1 ? "1 match" : "{0} matches", count(n.text.toLowerCase(), words))].filter(Boolean).join(" · ")) : snippet(any.text, words, 12) });
-        for (const b of mine) blocks.push({ kind: b.kind, path: n.path, name: info.name, line: b.line, text: n.text, done: b.done, score: count(b.low, words) + (b.kind === "heading" ? 3 : 0) + (inName ? 1 : 0), mtime: n.mtime,
+          sub: inName || !any ? esc([info.dir, T(count(n.text, words) === 1 ? "1 match" : "{0} matches", count(n.text, words))].filter(Boolean).join(" · ")) : snippet(any.text, words, 12) });
+        for (const b of mine) blocks.push({ kind: b.kind, path: n.path, name: info.name, line: b.line, text: n.text, done: b.done, score: count(b.hay, words) + (b.kind === "heading" ? 3 : 0) + (inName ? 1 : 0), mtime: n.mtime,
           top: esc(info.name) + (b.head && b.head.toLowerCase() !== own ? ` <span class="sr-head">› ${esc(b.head)}</span>` : ""), sub: snippet(b.text, words, 16) });
       }
       blocks.sort((a, b) => b.score - a.score || b.mtime - a.mtime || a.line - b.line);
@@ -173,23 +174,114 @@
         head(T("Commands"));
         items.push({ kind: "cmd", icon: "plus", top: esc(T("New Note “{0}”", raw)), run: () => { close(); P.openNewNote(); } });
         if (P.current) items.push({ kind: "cmd", icon: "search", top: esc(T("Find “{0}” in this note", raw)), run: () => { close(); P.openFind(); P.findInput.value = raw; P.runFind(raw, true); } });
+        if (aiHere()) items.push({ kind: "cmd", icon: "spark", top: esc(T("Search with AI: “{0}”", raw)), run: () => { setScope("ai"); askAi(); } });
         if (document.body.hasAttribute("data-ai")) items.push({ kind: "cmd", icon: "spark", top: esc(T("Ask the assistant about “{0}”", raw)), run: () => { close(); document.getElementById("ai-bubble")?.click(); } });
       }
     }
     S.items = items;
     const counts = { notes: words.length && S.got ? nNotes : "", blocks: words.length && S.got ? nBlocks : "" };
-    for (const b of box.querySelectorAll(".sr-seg button")) { b.setAttribute("aria-selected", String(b.dataset.scope === S.scope)); b.querySelector("i").textContent = counts[b.dataset.scope] ?? ""; }
+    for (const b of box.querySelectorAll(".sr-seg button")) { b.setAttribute("aria-selected", String(b.dataset.scope === S.scope)); b.querySelector("i").textContent = S.scope === "ai" ? "" : counts[b.dataset.scope] ?? ""; }
     let html = "";
     items.forEach((it, i) => {
       if (it.kind === "head") { html += `<div class="sr-h">${esc(it.text)}</div>`; return; }
       const s = it.kind === "cmd" ? sign(it.icon) : sign(it.kind === "task" && it.done ? "todo" : it.kind);
       html += `<div class="sr-row${it.kind === "cmd" ? " cmd" : ""}" role="option" data-i="${i}">${s}<b>${it.top}</b>${it.sub != null ? `<small>${it.sub}</small>` : ""}</div>`;
     });
-    if (words.length && S.got && !items.some((it) => it.kind !== "head" && it.kind !== "cmd")) // (nothing, or only notes where the words stand apart, and Blocks chosen)
+    if (S.scope !== "ai" && words.length && S.got && !items.some((it) => it.kind !== "head" && it.kind !== "cmd")) // (nothing, or only notes where the words stand apart, and Blocks chosen)
       html = `<div class="sr-none">${esc(S.got.notes.length ? T("No single block has all of “{0}”", raw) : T("No note has “{0}”", raw))}</div>` + html;
     list.innerHTML = html;
+    if (S.scope === "ai" && needsKey()) keyForm();
+    for (const b of box.querySelectorAll(".sr-seg button[data-scope=ai]")) b.hidden = !aiHere();
+    box.toggleAttribute("data-ai-scope", S.scope === "ai"); // (no capitals, no whole words there: viewer/chrome.css)
     const first = items.findIndex((it) => it.kind !== "head");
     pick(first < 0 ? -1 : first, true);
+  }
+
+  // ---------------------------------------------------------------- the AI search (#71; viewer/rank.js)
+  /* The folder's notes are all read once (the shell's "search" with all), the blocks that could answer are chosen by their
+   * words as the question is typed, and Enter shows them to a model, which names those that answer: nothing is written
+   * anew, what is listed is the notes' own blocks. */
+  const webKey = () => { try { return localStorage.getItem("mdview:gemini-key") || ""; } catch (e) { return ""; } };
+  const needsKey = () => !DESKTOP && !webKey();
+  let everything = null, everyAsked = 0;
+  const loadAll = () => { if (!everything && !everyAsked) { everyAsked = ++S.seq; post("search", { q: "", id: everyAsked, all: true }); } };
+  const noteList = (notes) => (everything || []).map((n) => ({ path: n.path, text: n.text, name: (notes.get(n.path) || { name: nameOf(n.path) }).name, blocks: blocksOf(n.path, n.text) }));
+  const blockRow = (f) => ({ kind: f.block.kind, done: f.block.done, path: f.note.path, name: f.note.name, line: f.block.line, text: f.note.text,
+    top: esc(f.note.name) + (f.block.head ? ` <span class="sr-head">› ${esc(f.block.head)}</span>` : ""), sub: esc(f.block.text.slice(0, 300)) });
+  function buildAi(raw, notes, items, head) {
+    if (needsKey()) return;
+    loadAll();
+    const a = S.ai && S.ai.q === raw ? S.ai : null;
+    if (!raw) return head(T("Ask a question about your notes"));
+    if (!everything) return head(T("Reading the notes…"));
+    if (a && a.state === "done") {
+      head(a.picks.length ? T("Answers") : T("No passage answers that"));
+      items.push(...a.picks.map(blockRow));
+      return;
+    }
+    if (a && a.state === "error") head(a.error);
+    const busy = a && a.state === "asking";
+    items.push({ kind: "cmd", icon: "spark", top: esc(busy ? T("Searching…") : T("Ask: ↵")), run: askAi });
+    const near = busy && a.found ? a.found.slice(0, 8) : P.rank.rank(noteList(notes), raw, { most: 8 });
+    if (near.length) head(T("Closest by their words"));
+    items.push(...near.map(blockRow));
+  }
+  // the model: on the desktop the shell asks (Gemini with a key, else claude); in the browser Gemini, with the reader's key
+  const waiting = new Map();
+  let askSeq = 0, abort = null;
+  function model(prompt) {
+    if (DESKTOP) return new Promise((resolve, reject) => { const id = "find:" + ++askSeq; waiting.set(id, { resolve, reject }); post("ai-ask", { id, channel: "find", prompt }); });
+    abort = new AbortController();
+    return fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+      method: "POST", signal: abort.signal, headers: { "Content-Type": "application/json", "x-goog-api-key": webKey() },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0, maxOutputTokens: 400, thinkingConfig: { thinkingLevel: "minimal" } } }),
+    }).then(async (res) => {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error("Gemini: " + String((data.error || {}).message || res.status).slice(0, 160));
+      return (((data.candidates || [])[0] || {}).content || { parts: [] }).parts.map((p) => p.text || "").join("");
+    });
+  }
+  function answered(id, text, error) {
+    const w = waiting.get(id);
+    if (!w) return;
+    waiting.delete(id);
+    if (text == null) w.reject(new Error(error || "no answer")); else w.resolve(text);
+  }
+  function stopAsking() {
+    if (abort) abort.abort();
+    if (waiting.size) { waiting.clear(); post("ai-stop", { channel: "find" }); }
+    S.ai = null;
+  }
+  async function askAi() {
+    const q = input.value.trim();
+    if (!q || needsKey() || !everything || (S.ai && S.ai.q === q && S.ai.state === "asking")) return;
+    stopAsking();
+    const a = (S.ai = { q, state: "asking" });
+    const draw = () => { if (shown() && S.ai === a && S.scope === "ai" && input.value.trim() === q) build(); };
+    draw();
+    try {
+      const notes = noteList(folderNotes());
+      const extra = P.rank.wordsIn(await model(P.rank.wordsPrompt(q)));
+      if (S.ai !== a) return;
+      a.found = P.rank.rank(notes, q, { extra });
+      draw();
+      a.picks = a.found.length ? P.rank.picksIn(await model(P.rank.pickPrompt(q, a.found)), a.found) : [];
+      a.state = "done";
+    } catch (e) { a.state = "error"; a.error = String(e.message || e); }
+    draw();
+  }
+  // the browser without a key: asked for in the panel, kept in this browser and sent to nobody but Google
+  function keyForm() {
+    list.innerHTML = `<form class="sr-key"><p>${esc(T("The AI search in the browser needs your own Gemini API key. It is kept in this browser only; your question and the passages chosen for it are sent to Google."))}</p>` +
+      `<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>` +
+      `<input type="password" autocomplete="off" placeholder="${esc(T("Gemini API key"))}"><button type="submit">${esc(T("Save"))}</button></form>`;
+    const form = list.querySelector("form"), field = form.querySelector("input");
+    field.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") close(); });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      try { localStorage.setItem("mdview:gemini-key", field.value.trim()); } catch (x) { /* (not allowed: not kept) */ }
+      build(); input.focus({ preventScroll: true });
+    });
   }
 
   // the row chosen, and the note it is in at the right
@@ -208,7 +300,7 @@
     box.classList.remove("sr-empty");
     const text = it.text ?? reads.get(it.path);
     if (text == null) { ask(it.path); peek.innerHTML = ""; S.shown = ""; return; }
-    const key = it.path + "\n" + input.value;
+    const key = [it.path, input.value, matching.exact, matching.word].join("\n");
     if (S.shown !== key) {
       peek.innerHTML = P.previewOf(it.path, text, { whole: true, lines: true }).html || `<p class="sr-none">${esc(T("Empty"))}</p>`;
       S.shown = key;
@@ -239,12 +331,20 @@
   function search() {
     clearTimeout(askTimer);
     const raw = input.value.trim();
+    if (S.ai && S.ai.q !== raw) stopAsking();
+    if (S.scope === "ai") { askTimer = setTimeout(build, 90); return; }
     if (!wordsOf(raw).length) { S.got = null; build(); return; }
-    askTimer = setTimeout(() => { S.asked = ++S.seq; post("search", { q: raw, id: S.asked }); }, 90);
+    askTimer = setTimeout(() => { S.asked = ++S.seq; S.askedQ = raw; post("search", { q: raw, id: S.asked, exact: matching.exact, word: matching.word }); }, 90);
   }
   function got(id, data) {
+    if (id === everyAsked && everyAsked) {
+      everyAsked = 0; everything = data && Array.isArray(data.notes) ? data.notes : [];
+      if (shown() && S.scope === "ai") build();
+      return;
+    }
     if (id !== S.asked || !shown()) return; // (an answer to a question asked before the last one)
     S.got = data && Array.isArray(data.notes) ? data : { notes: [], found: 0 };
+    S.got.q = S.askedQ;
     build();
   }
 
@@ -270,16 +370,25 @@
     for (let k = 0; k < n; k++) { i = (i + d + n) % n; if (S.items[i].kind !== "head") break; }
     pick(i);
   }
-  function setScope(v) { S.scope = v; build(); input.focus({ preventScroll: true }); }
-  const SCOPES = ["all", "notes", "blocks"];
+  function setScope(v) {
+    S.scope = v;
+    // (what was typed while AI was chosen was not asked of the shell)
+    if (v !== "ai" && input.value.trim() && (!S.got || S.got.q !== input.value.trim())) search();
+    build(); input.focus({ preventScroll: true });
+  }
+  const scopes = () => (aiHere() ? ["all", "notes", "blocks", "ai"] : ["all", "notes", "blocks"]);
   input.addEventListener("input", search);
   input.addEventListener("keydown", (e) => {
     e.stopPropagation(); // (the note's keys stay the note's: BUGS.md rule 1)
+    if (matchKey(e)) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); move(e.key === "ArrowDown" ? 1 : -1); }
     else if (e.key === "Enter") { e.preventDefault(); open(S.items[S.hl], e.ctrlKey || e.metaKey); }
-    else if (e.key === "Tab") { e.preventDefault(); setScope(SCOPES[(SCOPES.indexOf(S.scope) + (e.shiftKey ? 2 : 1)) % 3]); }
+    else if (e.key === "Tab") { e.preventDefault(); const all = scopes(); setScope(all[(all.indexOf(S.scope) + (e.shiftKey ? all.length - 1 : 1)) % all.length]); }
     else if (e.key === "Escape") { e.preventDefault(); close(); }
   });
+  matchWatch.push(() => { if (shown()) { S.shown = ""; search(); } });
+  box.querySelector(".sr-field").addEventListener("mousedown", (e) => { const b = e.target.closest && e.target.closest("[data-match]"); if (b) { e.preventDefault(); setMatch(b.dataset.match); input.focus({ preventScroll: true }); } });
+  box.querySelector(".sr-go").addEventListener("click", (e) => open(S.items[S.hl], e.ctrlKey || e.metaKey));
   box.querySelector(".sr-seg").addEventListener("mousedown", (e) => { const b = e.target.closest && e.target.closest("button"); if (b) { e.preventDefault(); setScope(b.dataset.scope); } });
   // the pointer moved over a row chooses it (not a row that came under a pointer at rest, as the list scrolls)
   list.addEventListener("mousemove", (e) => { if (!e.movementX && !e.movementY) return; const r = e.target.closest && e.target.closest(".sr-row"); if (r && Number(r.dataset.i) !== S.hl) pick(Number(r.dataset.i)); });
@@ -299,7 +408,7 @@
   function openSearch() {
     if (P.closeFind) P.closeFind(false);
     box.dataset.open = "";
-    input.value = ""; S.got = null; S.scope = "all"; S.shown = ""; reads.clear();
+    input.value = ""; S.got = null; S.scope = "all"; S.shown = ""; reads.clear(); everything = null; everyAsked = 0; S.ai = null;
     build();
     input.focus({ preventScroll: true });
     post("search", { q: "", id: -1 }); // (the shell reads the notes now, not at the first key; its answer is nothing to draw)
@@ -307,10 +416,11 @@
   function close() {
     if (!shown()) return false;
     delete box.dataset.open;
+    stopAsking();
     clearTimeout(askTimer); cancelAnimationFrame(peekTimer);
     peek.innerHTML = ""; list.innerHTML = ""; S.shown = "";
     return true;
   }
 
-  Object.assign(P, { searchHere: here, searchShown: shown, openSearch, closeSearch: close, searchGot: got, searchRead: read });
+  Object.assign(P, { searchBlocks: blocksOf, searchHere: here, searchShown: shown, openSearch, closeSearch: close, searchGot: got, searchRead: read, searchAnswered: answered });
 })();
