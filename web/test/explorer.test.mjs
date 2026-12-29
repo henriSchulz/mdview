@@ -60,8 +60,13 @@ const post = (m) => page.evaluate((m) => MdHost.post(JSON.stringify(m)), m);
 const until = async (f, what, ms = 8000) => { for (let t = 0; t < ms; t += 50) { if (await f()) return; await new Promise((r) => setTimeout(r, 50)); } assert.fail(`not within ${ms} ms: ${what}`); };
 const open = async (note) => {
   if (page.url().startsWith(base)) await page.evaluate(() => localStorage.setItem("mdview:mode", '"read"'));
+  // (the page shows what this browser kept of the repository and looks behind it, #64: what a test put there meanwhile
+  // is in the list only once that look has answered)
+  const looked = page.waitForResponse((r) => /\/state(\?|$)/.test(r.url()), { timeout: 15000 });
   await page.goto(`${base}/r/octo/notes?n=${encodeURIComponent(note)}`);
   await untilNote(note);
+  await looked;
+  await page.waitForTimeout(300);
   await page.evaluate(() => { if (document.body.dataset.sidebar !== "open") document.querySelector('#tabs [data-act="sidebar"]').click(); }); // (a note opens with the sidebar shut: the rows are what is worked with here)
 };
 // the sidebar's rows, as paths below the repository (a folder's with a stroke; what is shown dimmed with a star)
