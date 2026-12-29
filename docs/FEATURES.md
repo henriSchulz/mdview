@@ -359,8 +359,8 @@ page as it is; a page has no date of its own, so none is shown.
 ### A link to a note as a block
 
 A link to another note stands in the text, or — a block of its own — looks as a page's line does:
-a row or a card (not a sheet, a preview or a widget: what is in another note is not at hand),
-in one of the theme's colours. Right click on the link › Style. A link in the
+a row, a card, a sheet, a preview or a widget, drawn from the linked note's text, in one of the
+theme's colours. (A shared note hands out no other note's text: there the last three are cards.) Right click on the link › Style. A link in the
 text that is made a row or a card goes out of the text and stands under the block it stood in;
 In Text puts it back as a line of its own. In the file the look is a comment behind the link, so
 any other Markdown program shows the link:
@@ -1075,7 +1075,8 @@ Raw HTML in a note is rendered (`<br>`, `<details>`, `<img>`, inline `<svg>` …
   nothing makes room for it, and neither the note nor the toolbar moves when it comes or goes. A
   window narrower than 760 px shows neither the rail nor the panel. *Insert* (`+`) — tiles for everything that can be put in, click
   or drag; *Format* (`Aa`) — the styles of the block the caret is in; *Style* (the brush) and
-  *Information* (`ⓘ`) — what is the note's as a whole:
+  *Information* (`ⓘ`) — what is the note's as a whole (the
+  Style part also from the note's menu: right click › Document Style…):
   - *Information*: words, characters, reading time (220 words a minute) and blocks, and under
     them headings, pictures, links, tasks (done of all) and the pages in the note. The whole file
     is counted, its pages too; properties, comments, code and formulas are not read as words. A
@@ -1327,10 +1328,14 @@ A project can be linked to a repository on GitHub. Linked, the two are kept the 
 kept here goes there, and what another device sent comes here — the repository is what counts.
 Without a link, and without GitHub, everything above works as it does.
 
+- **The next visit in the browser** shows at once what was there the last time, and looks behind it for
+  what has changed: the browser keeps the notes' texts and the list of files (Sign Out removes them).
 - **Sync Now**: the two arrows in the tabs' strip, beside All Notes — in sight over a note and over
   All Notes, the sidebar open or shut; on an iPad beside the button of four parts (there while the
   folder is linked; in the browser always). What waits is kept, and the two sides are brought in line at once — not after
-  the quiet while, or the next look a minute later.
+  the quiet while, or the next look a minute later. The note shown is drawn anew with it, changed or
+  not — what it shows of other notes is current then. The same is **Reload** in the note's menu (right
+  click beside the text, or in the text while writing).
 - **Signing in**: Settings › History › GitHub › Sign In…. The app shows a code; Copy Code and
   Open GitHub puts it on the clipboard and opens the page where it is confirmed. No password is
   typed into the app. The sign-in is kept in the system's keyring and taken up again at the next
@@ -1598,7 +1603,7 @@ Claude Code: `claude mcp add --transport http mdview <address>/mcp`.
   PDFs in one (`list_files`, without what was hidden in the app); read a note as its Markdown, a
   whiteboard as the text on it (sticky notes, text, shapes, tables, links, files, pictures, with
   where they stand; strokes of ink only counted) and a PDF as its text, page by page
-  (`read_file`); search the lines of notes and whiteboards and the names of notes
+  (`read_file` — which also gives any other text file as it is, whole or by its lines); search the lines of notes and whiteboards and the names of notes
   (`search_notes`); write a note whole (`write_note` — one there already only with
   `replace: true`), change a part of one (`edit_note`: the text replaced must stand in it once),
   and move or rename a file or a folder (`move_note` — never onto what is there; shared links,
@@ -1680,7 +1685,9 @@ the same, without an issue.
 
 ## Finding
 
-- **Find in the note**: `Ctrl+F` or `/` (when not typing); `Enter` / `Shift+Enter` next and previous.
+- **Find in the note**: `Ctrl+F` or `/` (when not typing); `Enter` / `Shift+Enter` next and previous. Two buttons in
+  the bar, **Match case** (`Aa`, `Alt+C`) and **Whole word** (`ab`, `Alt+W`): the same two, and the same choice, stand in
+  Search's field; it holds while the window is open.
 - **Outline**: `Ctrl+Shift+O` — the note's headings, a click goes there.
 
 ## The tour
@@ -1877,16 +1884,25 @@ is typed (the ones opened last first), the headings of the note on screen that h
 assistant*, *Find in this note*; `↑` `↓` choose, `Enter` opens, `Ctrl+Enter` in a new tab, `Esc` closes. The search in
 the toolbar opens it; `Ctrl+F` is still find in the note.
 
-**Search** (Henri, 2026-11-11, proposal 2 of `dev/search-lab.html`): in a folder window of the application, in every look,
+**Search** (Henri, 2026-11-11, proposal 2 of `dev/search-lab.html`): in a folder window of the application and in the web app, in every look,
 `Ctrl+K` (outside a text field) and the island's search open Search in place of Go to — every note of the folder, as a
 whole or by its blocks. A wide panel in the middle of the room beside the sidebar: the field, and **All · Notes · Blocks**
 (`Tab`, `Shift+Tab`); under it the results at the left, each in two lines, and at the right the note itself, scrolled to
 what was found, the block outlined and the words marked. A note is found when its name or its text has every word
 (anywhere in it); a block — a heading, a paragraph, an item of a list, a task, code, a formula, a quote or callout, a
 table — when it has every word itself, the note and the heading it stands under above it. Words are split at spaces;
-"words in quotes" are one; small and capital letters are the same. *All* shows the first five notes, then the blocks,
+"words in quotes" are one; small and capital letters are the same unless **Match case** is on, and with **Whole word** a
+word found inside a longer one does not count. *All* shows the first five notes, then the blocks,
 then what Go to offers (*New Note “…”*, *Find “…” in this note*, *Ask the assistant*); with nothing typed, the notes opened
 last. `↑` `↓` go through them (the note at the right follows, nothing opens); `Enter` or a click opens the note at the
 block, `Ctrl+Enter` in a new tab; a block of the note on screen is only scrolled to. `Esc` or a press beside it closes it.
-The words of a note's name as its first heading are the note, not a block of it. The browser and a window of a single
-note keep Go to.
+The words of a note's name as its first heading are the note, not a block of it.
+
+**Search with AI** (issue #71): a fourth choice, **AI**, beside All · Notes · Blocks (also the command *Search with AI:
+“…”* under All). A question is typed; while typing, the blocks closest to it by their words are listed (BM25, in the
+page; nothing is sent). `Enter` asks a model twice: for a few more words to look for, then which of the 40 best blocks
+(each with the line before and after it) answer. Listed are the notes' own blocks, at most eight, the best first —
+the model writes no text; **Open in note** (or `Enter`) goes to the block. In the application: Gemini where a
+`GEMINI_API_KEY` is set, else the `claude` command (nothing of it where AI is turned off). In the web app: Gemini with
+the reader's own key, asked for in the panel and kept in that browser; the question and the chosen passages go to
+Google. How well it finds is measured with `dev/eval-find.mjs` over one's own notes and questions. The web app has Search too, over the texts of the repository's notes; a window of a single note keeps Go to.

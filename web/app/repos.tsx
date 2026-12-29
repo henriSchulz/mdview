@@ -49,7 +49,8 @@ export function Repos({ rows, failed, unknown, name, login, give, install, place
           <h1>Your notebooks</h1>
           <p>{`Signed in as ${name}${name.startsWith("@") ? "" : ` (@${login})`}`}</p>
         </div>
-        <form action="/auth/logout" method="post"><button className="link" type="submit">Sign Out</button></form>
+        {/* (with the sign-in goes what this browser kept of the notes: public/host/host.js) */}
+        <form action="/auth/logout" method="post" onSubmit={() => { try { indexedDB.deleteDatabase("mdview-cache"); } catch { /* (none kept) */ } }}><button className="link" type="submit">Sign Out</button></form>
       </header>
 
       <div className="home-cols">

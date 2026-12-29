@@ -45,10 +45,13 @@
   // the head, as Craft's "All Docs" has it: the plus before the name, at the right the choices in a
   // raised field of their own, and "…" for the rest (the order, what is listed beside the notes)
   const DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>';
+  // away to another folder — in the browser: the list of spaces — without opening the sidebar for it (#63)
+  const away = T(window.MdWeb ? "overview.switchSpace" : "overview.switchFolder");
+  const switcher = (window.MdHost || {}).reading ? "" : `<button class="ov-more ov-switch" type="button" title="${esc(away)}" aria-label="${esc(away)}">${ICON.folder}</button>`;
   el.innerHTML = `<header class="ov-head"><button class="ov-add" type="button" title="${esc(T("New note or folder"))}" aria-label="${esc(T("New note or folder"))}" data-label="${esc(T("New Note"))}">${ICON.plus}</button>` +
     `<h1 class="ov-title"></h1><span class="ov-count"></span><span class="ov-space"></span><span class="ov-tools">` + // (the choices and buttons go to a new line together, never one by one)
     `<span class="ov-acts">` + seg("layout", "View", [["tiles", "Tiles", "apps"], ["list", "List", "list"]]) + // (the view and the two buttons are one: they go to a new line together, never "…" alone — #56)
-    `<button class="ov-more" type="button" title="${esc(T("Sort and show"))}" aria-label="${esc(T("Sort and show"))}" aria-haspopup="menu">${DOTS}</button></span></span>` +
+    `<button class="ov-more" type="button" title="${esc(T("Sort and show"))}" aria-label="${esc(T("Sort and show"))}" aria-haspopup="menu">${DOTS}</button>${switcher}</span></span>` +
     `</header><div class="ov-body"></div>`;
   document.body.appendChild(el);
   const body = el.querySelector(".ov-body");
@@ -468,7 +471,8 @@
   body.addEventListener("mousedown", (e) => { if (e.button === 1 && e.target.closest(".ov-item")) e.preventDefault(); });
   body.addEventListener("auxclick", (e) => { const t = e.target.closest(".ov-item"); if (t && e.button === 1 && !e.target.closest(".ov-rename")) { e.preventDefault(); go(t, true); } });
   el.querySelector(".ov-head").addEventListener("click", (e) => {
-    const opt = e.target.closest(".ov-opt"), crumb = e.target.closest(".ov-crumb"), add = e.target.closest(".ov-add"), more = e.target.closest(".ov-more");
+    const opt = e.target.closest(".ov-opt"), crumb = e.target.closest(".ov-crumb"), add = e.target.closest(".ov-add"), more = e.target.closest(".ov-more:not(.ov-switch)");
+    if (e.target.closest(".ov-switch")) { post("folder"); return; }
     // the + : a new note or folder, in the folder shown; "…": the order, and what is listed (the menu the empty room has)
     if (add && core.folder) { const r = add.getBoundingClientRect(); core.fileMenu(add, r.left, r.bottom + 6, "ovnew", here()); }
     else if (more && core.folder) { const r = more.getBoundingClientRect(); core.fileMenu(more, r.right - 200, r.bottom + 6, "blank", here()); }

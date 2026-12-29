@@ -296,11 +296,13 @@ extension NoteWindow {
         let str = { (k: String) in msg[k] as? String ?? "" }
         let prefs = store.prefs
         let channel = str("channel"), id = msg["id"] ?? NSNull()
-        if (prefs["aiOn"] as? Bool) == false || !["transform", "chat", "board", "improve"].contains(channel) {
+        if (prefs["aiOn"] as? Bool) == false || !["transform", "chat", "board", "improve", "find"].contains(channel) {
             return js("MdView.aiDone", [id, NSNull(), "AI is turned off in the settings"])
         }
         let m = (prefs["aiClaude"] as? String) ?? ""
         let model = (2...60).contains(m.utf8.count) && m.unicodeScalars.allSatisfy { ($0.isASCII && CharacterSet.alphanumerics.contains($0)) || "._-".unicodeScalars.contains($0) } ? m : ""
+        // the AI search (viewer/search.js): the page words the question; Gemini where there is a key, else claude
+        if channel == "find" { return findAsk(id: id, prompt: aiTake(str("prompt"), 60_000), model: model.isEmpty ? "haiku" : model) }
         let name = aiTake(str("name"), 200), note = aiTake(str("note"), 120_000)
         let whole = note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : "The note\(name.isEmpty ? "" : " “\(name)”"):\n<note>\n\(note)\n</note>\n\n"
         // (a whiteboard open: what is on it, as board/claude.js tells it — for the board's own question and for the chat)
@@ -382,6 +384,33 @@ extension NoteWindow {
         }
         let effort = (board.isEmpty && channel != "improve") ? "" : "low"   // (a board's answer is watched as it comes: begun soon)
         startTalk(Talk(id: id, channel: channel, system: system, prompt: more + prompt, model: model, attach: attach, pictures: pictures, effort: effort))
+    }
+
+    /// The AI search's two questions: to Gemini where there is a key — a second or so —, else to claude (ai.rs: find).
+    func findAsk(id: Any, prompt: String, model: String) {
+        let system = "Answer exactly as the message asks, with nothing else."
+        guard let key = AIKey.get(), ProcessInfo.processInfo.environment["MDVIEW_TALK_FAKE"] == nil,
+              let url = URL(string: "https://\(AIPrompts.host)/v1beta/models/gemini-3.5-flash-lite:generateContent") else {
+            return startTalk(Talk(id: id, channel: "find", system: system, prompt: prompt, model: model, attach: [], pictures: [], effort: "low"))
+        }
+        stopTalk("find")
+        var req = URLRequest(url: url, timeoutInterval: 30)
+        req.httpMethod = "POST"
+        req.httpBody = try? JSONSerialization.data(withJSONObject: [
+            "systemInstruction": ["parts": [["text": system]]],
+            "contents": [["role": "user", "parts": [["text": prompt]]]],
+            "generationConfig": ["temperature": 0, "maxOutputTokens": 400, "thinkingConfig": ["thinkingLevel": "minimal"]],
+        ] as [String: Any])
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(key, forHTTPHeaderField: "x-goog-api-key")
+        URLSession.shared.dataTask(with: req) { [weak self] data, response, failure in
+            let json = data.flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:]
+            let parts = (((json["candidates"] as? [[String: Any]])?.first?["content"] as? [String: Any])?["parts"] as? [[String: Any]]) ?? []
+            let ok = (200..<300).contains((response as? HTTPURLResponse)?.statusCode ?? 0)
+            let said: Any = ok ? parts.compactMap { $0["text"] as? String }.joined() : NSNull()
+            let why: Any = ok ? NSNull() : "Gemini: " + String((((json["error"] as? [String: Any])?["message"] as? String) ?? failure?.localizedDescription ?? "no answer").prefix(200))
+            DispatchQueue.main.async { self?.js("MdView.aiDone", [id, said, why]) }
+        }.resume()
     }
 
     struct Talk {

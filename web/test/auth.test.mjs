@@ -209,7 +209,7 @@ test("the welcome page: the app with sample notes, for whoever is not signed in"
   assert.equal(win.status, 200);
   assert.match(win.headers.get("content-security-policy"), /frame-ancestors 'self'/);
   const text = await win.text();
-  assert.match(text, /\/host\/demo\.js/);
+  assert.match(text, /\/host\/(v-[0-9a-f]+\/)?demo\.js/);
   assert.match(text, /Try it\.md/);
   // the note as a shared one is seen, and as its Markdown
   const note = await fetch(base + "/welcome/note");

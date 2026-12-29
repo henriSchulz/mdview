@@ -49,7 +49,7 @@ test("a link shows its note to anyone, and the app asked GitHub only to read tha
   const res = await get(`/s/octo/notes/${OPEN}`);
   assert.equal(res.status, 200); // (not sent to sign in)
   const html = await res.text();
-  assert.match(html, /\/host\/share\.js/);
+  assert.match(html, /\/host\/(v-[0-9a-f]+\/)?share\.js/);
   assert.ok(!/host\/host\.js/.test(html));
   assert.equal(res.headers.get("referrer-policy"), "no-referrer"); // (the link is the secret: not told to where a link in the note leads)
   assert.match(res.headers.get("x-robots-tag"), /noindex/);
@@ -158,7 +158,7 @@ test("the link that is handed out is short: the id alone, the repository looked 
   const res = await get(`/s/${OPEN}`);
   assert.equal(res.status, 200);
   const html = await res.text();
-  assert.match(html, /\/host\/share\.js/);
+  assert.match(html, /\/host\/(v-[0-9a-f]+\/)?share\.js/);
   assert.match(html, new RegExp(`"owner":"octo","repo":"notes","share":"${OPEN}"`));
   assert.equal((await get(`/s/${GONE}`)).status, 404); // (an id no repository knows)
   assert.equal((await get("/s/short")).status, 404);
@@ -167,7 +167,7 @@ test("the link that is handed out is short: the id alone, the repository looked 
   const yes = await fetch(`${base}/s/${LOCKED}`, { method: "POST", redirect: "manual", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ password: "sesame" }) });
   assert.deepEqual([yes.status, yes.headers.get("location")], [303, `${base}/s/${LOCKED}`]);
   const carried = { cookie: yes.headers.getSetCookie()[0].split(";")[0] };
-  assert.match(await (await get(`/s/${LOCKED}`, carried)).text(), /\/host\/share\.js/);
+  assert.match(await (await get(`/s/${LOCKED}`, carried)).text(), /\/host\/(v-[0-9a-f]+\/)?share\.js/);
   assert.equal((await get(`/s/octo/notes/${LOCKED}/data`, carried)).status, 200);
 });
 
@@ -307,7 +307,7 @@ test("shared from the app: the window makes the link, sets and takes away a pass
   await page.waitForFunction(() => { const b = document.querySelector(".share-box"); return !b.hasAttribute("aria-busy") && document.querySelector("#share .share-link").value.startsWith(location.origin + "/"); }, null, { timeout: 8000 });
   const link = await page.inputValue("#share .share-link");
   assert.equal(link, `${base}/${id}`); // (short: the id alone, right behind the address)
-  assert.match(await (await fetch(link)).text(), /\/host\/share\.js/); // (read by someone who is not signed in)
+  assert.match(await (await fetch(link)).text(), /\/host\/(v-[0-9a-f]+\/)?share\.js/); // (read by someone who is not signed in)
   const long = `${base}/s/octo/notes/${id}`; // (where the note's data and files stand)
   assert.match((await (await fetch(long + "/data")).json()).text, /^# Shown/);
   await page.click("#share .share-copy");

@@ -207,6 +207,7 @@
       item("menu.paste", () => { view.focus(); post("pasteclip"); }, { key: "Ctrl+V" }),
       item("menu.pastePlain", () => { view.focus(); post("pastetext"); }, { key: "Ctrl+Shift+V" }),
       item("menu.selectAll", () => A.blocks.selectAll(view)), // (the note's blocks, as wholes)
+      item("menu.reload", () => window.MdPage.reload(), { key: "Ctrl+R" }),
       null,
     ];
     if (link) items.push(item("menu.openLink", () => follow(link.mark.attrs.href)));
@@ -257,7 +258,8 @@
       const group = A.slash.entries(view).find((e) => e && e.key === "slash.columns");
       if (group) items.push(null, { id: "slash.columns", label: T("slash.columns"), items: group.items.map((e) => e && { id: e.key, icon: e.icon, label: e.label || T(e.key, e.n), run: () => e.act(view), disabled: e.disabled, danger: e.danger }) });
     }
-    items.push(null, item("prefs.open", () => (window.MdPage?.openSettings ? MdPage.openSettings() : A.prefs.open()), { key: "Ctrl+," })); // (the page's way: a host with a settings window of its own shows that one)
+    // (settings the page's way: a host with a settings window of its own shows that one)
+    items.push(null, item("menu.docStyle", () => A.panel.style(), { label: T("menu.docStyle") + "…" }), item("prefs.open", () => (window.MdPage?.openSettings ? MdPage.openSettings() : A.prefs.open()), { key: "Ctrl+," }));
     return items;
   }
   /* A link in the text made a block of its own (style: a row, a card): it goes out of the text and

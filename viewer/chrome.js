@@ -34,6 +34,43 @@
   outlinePop.setAttribute("role", "menu");
   document.body.appendChild(outlinePop);
 
+  /* What a search takes for a match (Find here and Search, viewer/search.js; issue #70): capitals told apart, and whole
+   * words only. One choice for both, kept while the window lives. */
+  const matching = { exact: false, word: false };
+  function matchButtons() {
+    return [["exact", "case", "Aa", "Match case (Alt+C)"], ["word", "word", "ab", "Whole word (Alt+W)"]]
+      .map(([k, c, sign, title]) => `<button type="button" class="tb tb-match tb-${c}" data-match="${k}" aria-pressed="false" title="${esc(T(title))}" aria-label="${esc(T(title))}">${sign}</button>`).join("");
+  }
+  const inWord = (ch) => !!ch && /[\p{L}\p{M}\p{N}_]/u.test(ch);
+  /* Where needle stands in hay, as the choice has it. before, after: the characters round hay, where it is a piece of a
+   * longer text (a word highlighted in code is several text nodes). A needle that begins or ends with a sign needs no
+   * word's end there. */
+  function hitsIn(hay, needle, before = "", after = "") {
+    const out = [], h = matching.exact ? hay : hay.toLocaleLowerCase(), n = matching.exact ? needle : needle.toLocaleLowerCase();
+    if (!n) return out;
+    for (let i = h.indexOf(n); i !== -1; ) {
+      const end = i + n.length;
+      const whole = !matching.word || !((inWord(n[0]) && inWord(i ? h[i - 1] : before)) || (inWord(n[n.length - 1]) && inWord(end < h.length ? h[end] : after)));
+      if (whole) out.push(i);
+      i = h.indexOf(n, whole ? end : i + 1);
+    }
+    return out;
+  }
+  // every bar that has the two buttons shows the choice, and asks anew when it changes
+  const matchWatch = [];
+  function setMatch(key, on = !matching[key]) {
+    matching[key] = on;
+    for (const b of document.querySelectorAll("[data-match]")) b.setAttribute("aria-pressed", String(matching[b.dataset.match]));
+    for (const f of matchWatch) f();
+  }
+  // Alt+C, Alt+W in a search's field (by the key, not its letter: on a Mac Alt writes another sign)
+  function matchKey(e) {
+    const k = e.altKey && !e.ctrlKey && !e.metaKey && (e.code === "KeyC" ? "exact" : e.code === "KeyW" ? "word" : "");
+    if (!k) return false;
+    e.preventDefault(); setMatch(k);
+    return true;
+  }
+
   const findBar = document.createElement("div");
   findBar.id = "findbar";
   findBar.className = "ui-menu surface";
@@ -42,6 +79,7 @@
     `<span class="find-icon">${ICON.search}</span>` +
     `<input id="find-input" type="search" placeholder="${esc(T("Find"))}" spellcheck="false" autocomplete="off">` +
     `<span id="find-count" aria-live="polite"></span>` +
+    matchButtons() +
     `<button class="tb" data-act="prev" title="${esc(T("Previous match (Shift+Enter)"))}" aria-label="${esc(T("Previous match"))}">${ICON.up}</button>` +
     `<button class="tb" data-act="next" title="${esc(T("Next match (Enter)"))}" aria-label="${esc(T("Next match"))}">${ICON.down}</button>` +
     `<button class="tb" data-act="closefind" title="${esc(T("Close (Esc)"))}" aria-label="${esc(T("Close find"))}">${ICON.x}</button>`;
@@ -250,7 +288,8 @@
   palList.addEventListener("mousemove", (e) => { const r = e.target.closest(".pal-row"); if (r && Number(r.dataset.i) !== palHl) palSet(Number(r.dataset.i)); });
   palList.addEventListener("click", (e) => { const r = e.target.closest(".pal-row"); if (r) palItems[Number(r.dataset.i)]?.run(e.ctrlKey || e.metaKey); });
   // a press beside it closes it, and does nothing else (as a menu)
-  document.addEventListener("mousedown", (e) => { if (palOpen() && !pal.contains(e.target) && !e.target.closest('[data-act="palette"], [data-act="find"], #pal-btn')) { closePalette(); e.preventDefault(); e.stopPropagation(); } }, true);
+  // (Go to's own: Search has one too, and a press in it is not beside it)
+  document.addEventListener("mousedown", (e) => { if (pal.hasAttribute("data-open") && !pal.contains(e.target) && !e.target.closest('[data-act="palette"], [data-act="find"], #pal-btn')) { closePalette(); e.preventDefault(); e.stopPropagation(); } }, true);
 
   /* --- the outline at the right: Velum Refined and Velum Focus (prefs "look"; the lab's ~/Projects/velum/lab/web/mdview.html,
    * proposals A and C). The note's headings in a quiet list beside it (Refined), or as marks at the window's edge that open
@@ -317,10 +356,8 @@
     if (canHighlight) { CSS.highlights.delete("find"); CSS.highlights.delete("find-current"); }
     findBar.classList.remove("no-hits");
     if (!q) { findCount.textContent = ""; return; }
-    const needle = q.toLocaleLowerCase();
     if (P.inSource()) {
-      const hay = P.edInput.value.toLocaleLowerCase();
-      for (let i = hay.indexOf(needle); i !== -1 && hits.length < 5000; i = hay.indexOf(needle, i + needle.length)) {
+      for (const i of hitsIn(P.edInput.value, q).slice(0, 5000)) {
         const r = P.rangeOf(i, i + q.length);
         r.at = i;
         hits.push(r);
@@ -329,9 +366,13 @@
       const walker = document.createTreeWalker(shownRoot(), NodeFilter.SHOW_TEXT, {
         acceptNode: (n) => (n.parentElement.closest(".katex-mathml, style, script") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
       });
-      for (let n = walker.nextNode(); n && hits.length < 5000; n = walker.nextNode()) {
-        const hay = n.data.toLocaleLowerCase();
-        for (let i = hay.indexOf(needle); i !== -1; i = hay.indexOf(needle, i + needle.length)) {
+      const nodes = [];
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n);
+      // (a word goes on into the next node only within the same block)
+      const blockOf = (n) => n && n.parentElement.closest("p, li, h1, h2, h3, h4, h5, h6, td, th, pre, dt, dd, figcaption, summary, div");
+      for (let k = 0; k < nodes.length && hits.length < 5000; k++) {
+        const n = nodes[k], prev = matching.word && blockOf(nodes[k - 1]) === blockOf(n) ? nodes[k - 1] : null, next = matching.word && blockOf(nodes[k + 1]) === blockOf(n) ? nodes[k + 1] : null;
+        for (const i of hitsIn(n.data, q, prev ? prev.data.slice(-1) : "", next ? next.data.slice(0, 1) : "")) {
           const r = new Range();
           r.setStart(n, i);
           r.setEnd(n, Math.min(n.data.length, i + q.length));
@@ -391,13 +432,17 @@
     clearTimeout(findTimer);
     findTimer = setTimeout(() => runFind(findInput.value), hits.length > 500 ? 120 : 30);
   });
+  matchWatch.push(() => { if (findOpen()) runFind(findInput.value, true); });
+  findBar.addEventListener("mousedown", (e) => { if (e.target.closest("[data-match]")) e.preventDefault(); }); // (the field keeps the keys)
+  findBar.addEventListener("click", (e) => { const b = e.target.closest("[data-match]"); if (b) setMatch(b.dataset.match); });
   findInput.addEventListener("keydown", (e) => {
+    if (matchKey(e)) return;
     if (e.key === "Enter") { e.preventDefault(); focusHit(hitIdx + (e.shiftKey ? -1 : 1)); }
   });
 
   // what the page's other files use of this one
   Object.assign(P, { toolbar, outlinePop, findBar, findInput, toast, updateNotice, outlineOpen, findOpen, showToolbar,
-    buildOutline, openOutline, closeOutline, runFind, focusHit, openFind, closeFind, railOutline, railList, openPalette, closePalette, palOpen });
+    buildOutline, openOutline, closeOutline, runFind, focusHit, openFind, closeFind, matching, matchButtons, matchWatch, matchKey, setMatch, hitsIn, railOutline, railList, openPalette, closePalette, palOpen });
   // … and what changes while the page runs (set from elsewhere where a second function is given)
   P.live({
     hitIdx: [() => hitIdx],

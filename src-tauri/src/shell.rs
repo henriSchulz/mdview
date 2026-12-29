@@ -62,6 +62,7 @@ static DEBUG: LazyLock<bool> = LazyLock::new(|| env("MDVIEW_DEBUG").is_some());
 static PROBE: LazyLock<Option<String>> = LazyLock::new(|| env("MDVIEW_PROBE"));
 static PROBE_OUT: LazyLock<Option<String>> = LazyLock::new(|| env("MDVIEW_PROBE_OUT"));
 static WIKI_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"!?\[\[([^\[\]\n]+?)\]\]").unwrap());
+static TILE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[\[([^\[\]\n]+?)\]\][ \t]*<!--\s*link\s+(?:sheet|preview|widget)\b").unwrap());
 static TASK_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([\s>]*(?:[-*+]|\d+[.)])\s+\[)(.)(\])").unwrap());
 static WORD_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\w-]+").unwrap());
 
@@ -98,6 +99,7 @@ const SCRIPTS: &[&str] = &[
     "viewer/touch.js",
     "viewer/tablet.js",
     "viewer/tour.js",
+    "viewer/rank.js",
     "viewer/search.js",
     "viewer.js",
     "overview.js",
@@ -1077,6 +1079,8 @@ impl Win {
         let mut texts = vec![text.to_string()];
         let Some(resolver) = self.resolver.as_mut() else { return json!({}) };
         while let Some(chunk) = texts.pop() {
+            // links as blocks that show what is in the note (a sheet, a preview, a widget): they need its text
+            let tiles: std::collections::HashSet<String> = TILE_RE.captures_iter(&chunk).map(|m| m[1].split('|').next().unwrap_or("").trim().to_string()).collect();
             for m in WIKI_RE.captures_iter(&chunk) {
                 let target = m[1].split('|').next().unwrap_or("").trim().to_string();
                 if links.contains_key(&target) || target.starts_with('#') {
@@ -1097,6 +1101,10 @@ impl Win {
                     // (a file of text, shown in the note as the code it is)
                     if let Some(text) = embedded_text(&p) {
                         info["kind"] = json!("text");
+                        info["text"] = json!(text);
+                    }
+                } else if kind == "md" && tiles.contains(&target) {
+                    if let Ok(text) = read_text(&p, Some(EMBED_LIMIT)) {
                         info["text"] = json!(text);
                     }
                 }

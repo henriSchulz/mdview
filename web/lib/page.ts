@@ -1,6 +1,7 @@
 // The document the desktop app's own page runs in, as the web app writes it: the page's styles,
 // its one element, its scripts in their order (as the Rust shell does for a window: load_shell in
 // src-tauri/src/shell.rs) — and after them whatever is the page's host here.
+import { VERSION } from "./version.gen";
 import { randomBytes } from "node:crypto";
 
 // (the order the shell loads them in: SCRIPTS in shell.rs)
@@ -9,7 +10,7 @@ const SCRIPTS = [
   "vendor/abbr.min.js", "vendor/emoji.min.js", "vendor/js-yaml.min.js", "vendor/highlight.min.js", "vendor/highlight-extra.min.js",
   "vendor/katex/katex.min.js", "strings.js",
   "viewer/base.js", "viewer/hand.js", "viewer/markdown.js", "viewer/prep.js", "viewer/render.js", "viewer/chrome.js", "viewer/editor.js", "viewer/trail.js", "viewer/modes.js", "viewer/sidebar.js", "viewer/menus.js", 
-  "viewer/drawer.js", "viewer/tabs.js", "viewer/toolbar.js", "viewer/split.js", "viewer/twin.js", "viewer/touch.js", "viewer/tablet.js", "viewer/tour.js", "viewer/search.js",
+  "viewer/drawer.js", "viewer/tabs.js", "viewer/toolbar.js", "viewer/split.js", "viewer/twin.js", "viewer/touch.js", "viewer/tablet.js", "viewer/tour.js", "viewer/rank.js", "viewer/search.js",
   "viewer.js", "overview.js",
 ];
 // (and its styles: STYLES in shell.rs)
@@ -92,10 +93,10 @@ const BOOTED = `(function(){var b=document.getElementById("boot"),c=document.get
  * of this address when a link is followed. framed: this server's own pages may show it in a frame
  * (the welcome page's sample notes); nothing else ever may. */
 export function pageDocument(o: { here: string; title: string; web: object; files: string; base: string; hosts: string[]; prefs?: object; referrer?: string; reading?: boolean; filework?: boolean; framed?: boolean }): Response {
-  const nonce = randomBytes(16).toString("base64"), a = "/app", here = o.here;
+  const nonce = randomBytes(16).toString("base64"), a = `/app/v-${VERSION}`, here = o.here;
   // Scripts only with this document's nonce — so nothing a note brings (HTML in Markdown, a file
   // of the repository) can run as one. Everything else from here or as data.
-  const csp = `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline' 'self' https:; img-src 'self' data: blob: https: http:; font-src 'self' data:; media-src 'self' blob: https: http:; connect-src 'self'; worker-src 'self' blob:; base-uri 'self'; manifest-src 'self'; form-action 'none'; frame-ancestors ${o.framed ? "'self'" : "'none'"}`;
+  const csp = `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline' 'self' https:; img-src 'self' data: blob: https: http:; font-src 'self' data:; media-src 'self' blob: https: http:; connect-src 'self' https://generativelanguage.googleapis.com; worker-src 'self' blob:; base-uri 'self'; manifest-src 'self'; form-action 'none'; frame-ancestors ${o.framed ? "'self'" : "'none'"}`;
   const web = { ...o.web, themes: { light: css(LIGHT, "light"), dark: css(DARK, "dark") } };
   // before the page's scripts: where it reaches its host (what it says while the host is not there
   // yet is kept for it), the settings, and the theme the system has
@@ -104,7 +105,7 @@ export function pageDocument(o: { here: string; title: string; web: object; file
     `window.MdHost={said:[],post:function(m){this.said.push(m)},files:location.origin+${inline(o.files)}${o.reading ? ",reading:true" : ""}${o.filework ? ",filework:true" : ""},lacks:${inline(LACKS)},labels:${inline(LABELS)}${o.reading ? "" : ",download:true"}};` +
     `window.MdPrefs=${CHOSEN}(${inline({ ...PREFS, ...(o.prefs || {}) })});` +
     `(function(){var d=matchMedia("(prefers-color-scheme: dark)").matches;document.getElementById("theme").textContent=MdWeb.themes[d?"dark":"light"];document.body.dataset.mode=d?"dark":"light";document.documentElement.dataset.appearance=d?"dark":"light"})();` + IPAD + BOOTED;
-  const scripts = [`<script nonce="${nonce}">${before}</script>`, ...SCRIPTS.map((src) => `<script nonce="${nonce}" src="${a}/${src}"></script>`), ...o.hosts.map((src) => `<script nonce="${nonce}" src="${src}"></script>`)].join("");
+  const scripts = [`<script nonce="${nonce}">${before}</script>`, ...SCRIPTS.map((src) => `<script nonce="${nonce}" src="${a}/${src}"></script>`), ...o.hosts.map((src) => `<script nonce="${nonce}" src="${src.replace(/^\/host\//, `/host/v-${VERSION}/`)}"></script>`)].join("");
   const page =
     `<!doctype html><html lang='en' data-velum='opal' data-appearance='light'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover'>` +
     // (on a phone's home screen: an app of its own, its bars in the page's colour — light and dark)

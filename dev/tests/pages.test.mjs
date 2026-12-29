@@ -120,9 +120,10 @@ test("the looks that show what is on a page: what the page says about itself, an
   const html = w.MdView.core.md.render("<!-- page widget blue: B #p2 -->\n\n<!-- page sheet: <C> #p3 -->\n");
   assert.match(html, /^<div class="page-row" data-style="widget" data-color="blue"[^>]*data-page="p2"[^>]*><span class="page-row-head">.*<span class="page-row-name">B<\/span><\/span>/);
   assert.match(html, /data-style="sheet" data-page="p3"[^>]*><span class="page-sheets" aria-hidden="true"><span class="page-sheet"><i class="h"><\/i><\/span><\/span><span class="page-row-text"><span class="page-row-name">&lt;C&gt;<\/span>/);
-  // a link to another note is a row or a card: what is in that note is not at hand
-  assert.deepEqual(j(P.link.STYLES), ["row", "card"]);
-  assert.match(w.MdView.core.md.render("[[Plan]] <!-- link widget -->\n", { links: { Plan: {} } }), /^<div class="page-row link-row" data-style="card"/);
+  // a link to a note has the same looks; what shows the note's inside needs its text — a card without it
+  assert.deepEqual(j(P.link.STYLES), ["row", "card", "sheet", "preview", "widget"]);
+  assert.match(w.MdView.core.md.render("[[Plan]] <!-- link widget -->\n", { links: { Plan: {} } }), /^<div class="page-row link-row" data-style="card" data-want="widget"/);
+  assert.match(w.MdView.core.md.render("[[Plan]] <!-- link sheet -->\n", { links: { Plan: { kind: "md", text: "# Aim\n\nWords of the plan.\n" } } }), /^<div class="page-row link-row" data-style="sheet"[^>]*>.*Words of the plan/s);
 });
 
 test("a page's line cut and pasted (Ctrl+X, Ctrl+V): the page is saved without it in between, and comes back with all that was on it", () => {

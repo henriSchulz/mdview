@@ -164,7 +164,7 @@
     caption: svg('<rect x="3.5" y="4" width="17" height="11" rx="2"/><path d="M7 19.5h10"/>'),
     duplicate: svg('<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2M14 11v6M11 14h6"/>'),
     front: svg('<rect x="8" y="8" width="8" height="8" rx="2"/><path d="M10 4.5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h.5M14 19.5v.5a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2h-.5"/>'),
-    back: svg('<rect x="14" y="14" width="8" height="8" rx="2"/><rect x="2" y="2" width="8" height="8" rx="2"/><path d="M7 14v1a2 2 0 0 0 2 2h1M14 7h1a2 2 0 0 1 2 2v1"/>'),
+    toBack: svg('<rect x="14" y="14" width="8" height="8" rx="2"/><rect x="2" y="2" width="8" height="8" rx="2"/><path d="M7 14v1a2 2 0 0 0 2 2h1M14 7h1a2 2 0 0 1 2 2v1"/>'),
     group: svg('<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="7" height="5" rx="1"/><rect x="10" y="12" width="7" height="5" rx="1"/>'),
     ungroup: svg('<rect x="4" y="4" width="9" height="6" rx="1"/><rect x="11" y="14" width="9" height="6" rx="1"/>'),
     lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
@@ -208,7 +208,7 @@
     "menu.outlineHide": "eyeOff", "menu.outlineShow": "eye", "prefs.open": "gear",
     "menu.delete": "trash", "ai.transform": "spark", "ai.toBoard": "board",
     // a whiteboard's (board/select.js: context; board.js: pageRows)
-    "board.duplicate": "duplicate", "board.front": "front", "board.toBack": "back", "board.link": "connect",
+    "board.duplicate": "duplicate", "board.front": "front", "board.toBack": "toBack", "board.link": "connect",
     "board.group": "group", "board.ungroup": "ungroup", "board.lock": "lock", "board.unlock": "unlock",
     "board.copyStyle": "brush", "board.pasteStyle": "brush", "board.improve": "spark", "board.claude": "chat",
     "board.delete": "trash", "board.page.before": "pageBefore", "board.page.after": "pageAfter", "board.page.duplicate": "duplicate", "board.page.delete": "trash",

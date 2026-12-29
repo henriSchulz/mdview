@@ -85,6 +85,7 @@ or the tests see the old ones.
 | `viewer/meter.js` | The frame meter (MDVIEW_METER=1: the shell puts data-meter on the body; |
 | `viewer/modes.js` | what is loaded when first used and shown over or instead of the note: the active mode (active/*.js), … |
 | `viewer/prep.js` | a note's text before it is rendered: frontmatter and comments taken off, the pages inside a note (parsed, … |
+| `viewer/rank.js` | what the AI search (#71, viewer/search.js) does before and after a model: it picks the blocks that could … |
 | `viewer/render.js` | rendering: a note drawn into #content, the place in it kept across a redraw, the way to a heading or a line, … |
 | `viewer/search.js` | Search: every note of the folder, as a whole or by its blocks (Henri, 2026-11-11: "eine globale Suchfunktion, … |
 | `viewer/sidebar.js` | the sidebar of a folder window: the folder's notes as a tree reconciled by path, its layouts, sorting, the … |

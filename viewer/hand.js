@@ -26,7 +26,9 @@
  * the edge. It holds where the system says the pointer is a coarse one, and in the application while the desktop is in
  * tablet mode (Velum's settings, "tablet": the host writes it on <html> and hands a change to setTheme), and in the macOS
  * application while the window stands on an iPad's screen (ipad-cast: `<html data-touch-screen>`, written by the host and
- * changed by setScreen as the window goes to another screen). Not on an iPad, whose layout is its own (viewer/tablet.css). */
+ * changed by setScreen as the window goes to another screen). An iPad, and the application in tablet mode, have the iPad's
+ * layout over it (`<html data-ipad>`: viewer/tablet.js, viewer/tablet.css); the macOS application that shows that layout on
+ * an iPad's screen does without the finger's sizes. */
 "use strict";
 (() => {
   const root = document.documentElement;
@@ -64,7 +66,7 @@
   const coarse = typeof matchMedia === "function" ? matchMedia("(pointer: coarse)") : null;
   let tablet = root.hasAttribute("data-touch");
   const sized = () => {
-    const on = !root.hasAttribute("data-ipad") && (tablet || root.hasAttribute("data-touch-screen") || !!(coarse && coarse.matches));
+    const on = tablet || !!(coarse && coarse.matches) || (root.hasAttribute("data-touch-screen") && !root.hasAttribute("data-ipad"));
     if (on !== root.hasAttribute("data-touch")) { root.toggleAttribute("data-touch", on); dispatchEvent(new Event("mdtouch")); }
   };
   sized();

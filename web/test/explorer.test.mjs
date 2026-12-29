@@ -175,7 +175,7 @@ test("All Notes: another choice at the head dims what was shown at once — no g
   await page.waitForFunction(() => !MdOverview.isOpen, null, { timeout: 4000 });
 });
 
-test("the Velum looks in the browser: Refined puts the outline at the right and the palette on Ctrl+K, Focus the bar at the foot (Henri, 2026-10-30)", async () => {
+test("the Velum looks in the browser: Refined puts the outline at the right and the Search on Ctrl+K, Focus the bar at the foot (Henri, 2026-10-30)", async () => {
   await open("Alpha.md");
   await page.setViewportSize({ width: 1280, height: 860 });
   const set = (look) => page.evaluate((look) => { MdView.setPrefs({ ...MdPrefs, look }); }, look);
@@ -184,7 +184,7 @@ test("the Velum looks in the browser: Refined puts the outline at the right and 
   const st = await page.evaluate(() => ({ look: document.documentElement.dataset.look, velum: document.documentElement.dataset.velum, ai: getComputedStyle(document.getElementById("ai-bubble")).display }));
   assert.deepEqual([st.look, st.velum, st.ai], ["velum", "opal", "none"], JSON.stringify(st));
   await page.keyboard.press("Control+k");
-  await page.waitForFunction(() => document.getElementById("palette").hasAttribute("data-open") && getComputedStyle(document.getElementById("palette")).display === "block", null, { timeout: 4000 });
+  await page.waitForFunction(() => document.getElementById("search").hasAttribute("data-open") && getComputedStyle(document.getElementById("search")).display !== "none", null, { timeout: 4000 });
   if (process.env.MDVIEW_SHOTS) await page.screenshot({ path: process.env.MDVIEW_SHOTS + "/web-refined-palette.png" });
   await page.keyboard.press("Escape");
   await set("focus");

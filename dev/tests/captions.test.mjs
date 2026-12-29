@@ -136,3 +136,34 @@ test("the active mode: the table's menu gives a caption, changes it and takes it
   const spec = A.schema.nodes.table.spec.toDOM(A.schema.nodes.table.create({ caption: "On top" }, v.cell().table.content));
   assert.equal(spec.dom ? spec.dom.tagName : spec[0], spec.dom ? "FIGURE" : "figure");
 });
+
+test("the active mode: a footnote in a table's caption is its number, as in the reading view (#65)", () => {
+  const text = "Text[^a].\n\n" + TABLE + ": Results [^arm] and [[Other]]\n\n[^a]: A\n[^arm]: Arm\n";
+  const d = A.document.open({ text, raw: text, links: {}, vault: false });
+  let table = null;
+  d.doc.forEach((n) => { if (n.type.name === "table") table = n; });
+  const spec = A.schema.nodes.table.spec.toDOM(table);
+  const cap = spec.dom ? spec.dom.querySelector("figcaption") : spec[3];
+  assert.match(cap.innerHTML, /<sup class="footnote-ref"><a href="#fn2"/);
+  assert.doesNotMatch(cap.textContent, /\[\^/);
+  assert.equal(A.document.serialize(d, d.doc, false), text);
+});
+
+test("the active mode: a footnote typed into a table's caption gets its number once the note is drawn again (#65)", async () => {
+  const P = w.MdPage;
+  w.MdHost = { post() {} };
+  w.Range.prototype.getClientRects = () => [];
+  w.matchMedia = (q) => ({ matches: /reduce/.test(q), addEventListener() {} });
+  w.MdView.render({ name: "n.md", path: "/x/n.md", text: TABLE + "\nSee.[^arm]\n\n[^arm]: Arm\n", links: {}, base: "file:///x/" });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  await sleep(50);
+  P.setMode("active");
+  await sleep(300);
+  const view = A.view.pm;
+  let at = null;
+  view.state.doc.descendants((n, pos) => { if (n.type.name === "table") at = pos; });
+  A.tableui.caption(view, at, "Results [^arm]");
+  await sleep(100);
+  const cap = view.dom.querySelector("figcaption.tbl-cap");
+  assert.ok(cap.querySelector("sup.footnote-ref"), cap.innerHTML);
+});

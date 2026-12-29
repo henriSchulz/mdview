@@ -124,11 +124,17 @@ impl Win {
     }
 
     /// Search (search.rs, viewer/search.js): the window's notes that have every word, with their text.
-    pub(super) fn search(&self, q: &str, id: &Value) {
+    pub(super) fn search(&self, q: &str, how: crate::search::Matching, id: &Value) {
         let paths: Vec<String> = self.note_paths.iter().cloned().collect();
-        let (hits, found) = crate::search::search(&paths, q);
+        let (hits, found) = crate::search::search(&paths, q, how);
         let notes: Vec<Value> = hits.into_iter().map(|h| json!({ "path": h.path, "text": h.text, "mtime": h.mtime })).collect();
         self.js("MdView.searchResults", &[id.clone(), json!({ "notes": notes, "found": found })]);
+    }
+
+    pub(super) fn search_all(&self, id: &Value) {
+        let paths: Vec<String> = self.note_paths.iter().cloned().collect();
+        let notes: Vec<Value> = crate::search::all(&paths).into_iter().map(|h| json!({ "path": h.path, "text": h.text })).collect();
+        self.js("MdView.searchResults", &[id.clone(), json!({ "notes": notes, "found": notes.len() })]);
     }
 
     /// A note chosen (the sidebar, a tile, Search) — at a place in it, where one is named (`fragment`: `^line=12`, a heading).

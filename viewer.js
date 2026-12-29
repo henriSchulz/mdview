@@ -311,7 +311,7 @@
     new MutationObserver(() => { clearTimeout(telling); telling = setTimeout(tell, 300); }).observe(document.body, { childList: true, subtree: true });
   }
   window.MdView = { filesBack, boardChanged, aiDelta: (id, text) => window.MdAi && MdAi.delta(id, text),
-    aiDone: (id, text, error) => window.MdAi && MdAi.done(id, text, error),
+    aiDone: (id, text, error) => (String(id).startsWith("find:") ? P.searchAnswered(id, text, error) : window.MdAi && MdAi.done(id, text, error)),
     aiPicked: (list) => window.MdAi && MdAi.picked(list),
     pinch: (phase, scale) => (window.MdBoard && MdBoard.shown ? MdBoard.pinch(phase, scale) : window.MdPdf && MdPdf.pinch && MdPdf.pinch(phase, scale)),
     boardMade, boardText: (id, text, error) => window.MdBoard && MdBoard.answer(id, text, error),
